@@ -129,7 +129,10 @@ internal static class FollowActChange
     }
 }
 
-/// <summary>Rest site: leaving waits for every player's rest site; teammates skip theirs (spike: no AI choice yet).</summary>
+/// <summary>
+/// Rest site: leaving waits for every player's rest site. When 老大 leaves, every teammate site that is still open and not
+/// busy with the teammate's own choice (<see cref="TeammateRestChoice"/>) is closed, so everyone can always leave.
+/// </summary>
 [HarmonyPatch(typeof(RestSiteSynchronizer), nameof(RestSiteSynchronizer.AfterAllRestSitesCompleted))]
 internal static class SkipTeammateRestSites
 {
@@ -143,9 +146,11 @@ internal static class SkipTeammateRestSites
                 return;
             int local = Team.LocalSlot();
             var sites = (IList)SitesField.GetValue(__instance)!;
+            var players = RunManager.Instance.DebugOnlyGetState()!.Players;
             for (int i = 0; i < sites.Count; i++)
             {
-                if (i == local) continue;
+                // a teammate still carrying out its own choice (TeammateRestChoice) closes its site itself when done
+                if (i == local || (i < players.Count && TeammateRestChoice.Busy.Contains(players[i]))) continue;
                 Traverse site = Traverse.Create(sites[i]);
                 site.Field("options").Method("Clear").GetValue();
                 site.Field("completionTaskSource").GetValue<TaskCompletionSource>().TrySetResult();
@@ -170,6 +175,12 @@ internal static class TeammateChoiceSkip
     {
         if (!Team.Active || LocalContext.IsMe(player))
             return true;
+        if (TeammateAnswers.Ask(player) is { } answer)
+        {
+            __result = Task.FromResult(answer);
+            StretcherSpireMod.Note($"choice {choiceId} for teammate #{player.NetId} answered by its decision");
+            return false;
+        }
         PlayerChoiceResult skip = PlayerChoiceResult.FromIndex(0);
         Sentinels.Add(skip, new object());
         __result = Task.FromResult(skip);

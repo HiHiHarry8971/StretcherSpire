@@ -25,7 +25,8 @@ internal static class TeammatePolicy
     private static PolicyNet? _net;
     private static bool _failed;
     private static int _failures;
-    private static readonly RunSession Session = new();
+    /// <summary>The encoder's run stand-in; out-of-combat callers set its Selecting while encoding a card choice.</summary>
+    internal static readonly RunSession Session = new();
 
     internal static bool Handles(Player p) => p.Character.Id.Entry == Character && Ready();
 
@@ -96,6 +97,46 @@ internal static class TeammatePolicy
         {
             StretcherSpireMod.Note($"#{mate.NetId} net decision FAILED, rules for the rest of this turn: "
                 + (_failures++ < 3 ? e.ToString() : $"{e.GetType().Name}: {e.Message}"));
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The network's pick for <paramref name="mate"/> in an out-of-combat decision. Every candidate goes into the frame,
+    /// as in training, but only those <paramref name="executable"/> accepts can win (a masked top choice is logged).
+    /// Null when the network is not available for this teammate, nothing is executable, or encoding failed (logged).
+    /// The caller sets any screen state the encoder reads (RewardsFlow, Session.Selecting) and clears it afterwards.
+    /// </summary>
+    internal static int? Pick(Player mate, Decision d, Func<Choice, bool> executable, string what)
+    {
+        if (!Handles(mate)) { StretcherSpireMod.Note($"#{mate.NetId} {what}: no network for {mate.Character.Id.Entry}, skip"); return null; }
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            Sts2Headless.Observation.FormatOverride = 28;
+            Sts2Headless.Observation.RouteSummary = true;
+            Sts2Headless.Observation.Privileged = false;
+            Sts2Headless.Observation.Actor = mate;
+            Sts2Headless.Observation obs;
+            try { obs = Sts2Headless.Observation.Build(Session, d, false); }
+            finally { Sts2Headless.Observation.Actor = null; }
+            if (obs.NumCands != d.Choices.Count)
+                throw new InvalidOperationException($"encoder wrote {obs.NumCands} candidates for {d.Choices.Count} choices");
+            float[] lg = _net!.Logits(EncodedObs.From(obs));
+            int best = 0, bestExec = -1;
+            for (int i = 0; i < lg.Length; i++)
+            {
+                if (lg[i] > lg[best]) best = i;
+                if (executable(d.Choices[i]) && (bestExec < 0 || lg[i] > lg[bestExec])) bestExec = i;
+            }
+            string top = string.Join(", ", Enumerable.Range(0, lg.Length).OrderByDescending(i => lg[i]).Take(3).Select(i => $"{d.Choices[i].Label} {lg[i]:F2}"));
+            string masked = best != bestExec ? $" (top choice {d.Choices[best].Label} not available to teammates)" : "";
+            StretcherSpireMod.Note($"#{mate.NetId} {what}: net → {(bestExec < 0 ? "nothing executable" : d.Choices[bestExec].Label)}{masked} | top: {top} | {lg.Length} candidates, {sw.Elapsed.TotalMilliseconds:F1} ms");
+            return bestExec < 0 ? null : bestExec;
+        }
+        catch (Exception e)
+        {
+            StretcherSpireMod.Note($"#{mate.NetId} {what}: net decision FAILED, skip: " + (_failures++ < 3 ? e.ToString() : $"{e.GetType().Name}: {e.Message}"));
             return null;
         }
     }
