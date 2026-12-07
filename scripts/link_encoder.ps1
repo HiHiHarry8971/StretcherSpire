@@ -204,6 +204,53 @@ if ($WholeEngine) {
 '@
     Patch "Engine\RunSession.cs" ($oldEvent -replace "`r`n", "`n") ($newEvent -replace "`r`n", "`n") 1
 
+    $oldShop = @'
+        var d = new Decision(DecisionKind.Shop) { Context = $"金币 {Me.Gold}" };
+        AddShopEntries(d, inv);
+        d.Add(ActionKind.Leave, "离开", () => _roomLeft = true);
+        AddPotionActions(d);   // 含 Foul Potion 扔向商人（+100 金币）
+        // 药水栏满、店里有买得起的药水时，可以先丢一瓶腾位置再买
+        if (!Me.HasOpenPotionSlots && inv.AllEntries.Any(e => e is MerchantPotionEntry && e.IsStocked && e.EnoughGold && !_failed.Contains(e)))
+            AddPotionDiscards(d);
+        // 栏满时药水不能买、不是候选，但货架上照样摆着、标着价
+        if (!Me.HasOpenPotionSlots)
+            foreach (var e in inv.AllEntries) if (e is MerchantPotionEntry { Model: { } p } && e.IsStocked) d.Shown.Add((p, Zone.Offer, e.Cost));
+'@
+    $newShop = @'
+        var d = StretcherSpire.Ai.OocChoices.Shop(Me, inv, e => _failed.Contains(e), e => e is MerchantCardRemovalEntry removal
+            ? async () => { if (await removal.OnTryPurchaseUnsynchronized(inv)) _failed.Clear(); else _failed.Add(removal); }
+            : async () => { if (await e.OnTryPurchaseUnsynchronized(inv)) _failed.Clear(); else _failed.Add(e); },
+            () => _roomLeft = true, p => () => p.EnqueueManualUse(null), (slot, p) => () => RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(
+                new DiscardPotionGameAction(Me, slot, CombatManager.Instance.IsInProgress)));
+'@
+    Patch "Engine\RunSession.cs" ($oldShop -replace "`r`n", "`n") ($newShop -replace "`r`n", "`n") 1
+
+    $oldEntries = @'
+        foreach (MerchantEntry e in inv.AllEntries)
+        {
+            // 版本 19（决策记录 227）：买不起的商品不是候选，但记进观测（货架上看得到、标着价）
+            if (e.IsStocked && !e.EnoughGold && !_failed.Contains(e) && e is not MerchantCardRemovalEntry { Used: true }) d.Locked.Add((EntryObject(e), e.Cost));
+            if (!e.IsStocked || !e.EnoughGold || _failed.Contains(e)) continue;
+            if (e is MerchantPotionEntry && !Me.HasOpenPotionSlots) continue;
+            if (e is MerchantCardRemovalEntry removal)
+            {
+                // 删牌成功后游戏自己 SetUsed（v0.113.0 起；之前由 HeadlessFixes 补）；取消删牌也算失败，本次进店不再提供
+                if (removal.Used) continue;
+                d.Add(ActionKind.Buy, $"买 删牌 ({e.Cost})", async () => { if (await removal.OnTryPurchaseUnsynchronized(inv)) _failed.Clear(); else _failed.Add(removal); }, a: removal, f0: e.Cost);
+                continue;
+            }
+            // 购买会失败但不扣钱（如有禁用药水的遗物、牌加不进牌组）；买成功后局面变了，之前失败的可以再试
+            d.Add(ActionKind.Buy, $"买 {EntryLabel(e)} ({e.Cost})", async () => { if (await e.OnTryPurchaseUnsynchronized(inv)) _failed.Clear(); else _failed.Add(e); },
+                  a: EntryObject(e), f0: e.Cost);
+        }
+'@
+    $newEntries = @'
+        StretcherSpire.Ai.OocChoices.ShopEntries(d, Me, inv, e => _failed.Contains(e), e => e is MerchantCardRemovalEntry removal
+            ? async () => { if (await removal.OnTryPurchaseUnsynchronized(inv)) _failed.Clear(); else _failed.Add(removal); }
+            : async () => { if (await e.OnTryPurchaseUnsynchronized(inv)) _failed.Clear(); else _failed.Add(e); });
+'@
+    Patch "Engine\RunSession.cs" ($oldEntries -replace "`r`n", "`n") ($newEntries -replace "`r`n", "`n") 1
+
     foreach ($f in "ObservationActor.cs", "CombatChoices.cs", "OocChoices.cs") {
         Copy-Item (Join-Path $PSScriptRoot "..\mod\StretcherSpire\Ai\Encoder\$f") (Join-Path $Dest "Engine\$f")
     }

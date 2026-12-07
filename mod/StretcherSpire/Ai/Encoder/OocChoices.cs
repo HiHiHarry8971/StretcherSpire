@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Entities.Merchant;
 using System.Threading.Tasks;
 using Sts2Headless;
 
@@ -77,13 +78,7 @@ public static class OocChoices
         AddPotions(d, me, use);
         if (!me.HasOpenPotionSlots && set.Rewards.Any(r => r is PotionReward && !r.SuccessfullySelected))
         {
-            if (me.CanUseOrRemovePotions)
-            {
-                var slots = me.PotionSlots;
-                for (int i = 0; i < slots.Count; i++)
-                    if (slots[i] is { IsQueued: false } p)
-                        d.Add(ActionKind.DiscardPotion, "丢弃 " + p.Id.Entry, discard((uint)i, p), a: p);
-            }
+            AddPotionDiscards(d, me, discard);
             foreach (var r in set.Rewards) if (r is PotionReward { Potion: not null } p && !p.SuccessfullySelected) d.Shown.Add((p, Zone.Offer, 0));
         }
         return d;
@@ -144,6 +139,70 @@ public static class OocChoices
             if (m is CardModel or PotionModel || (m is RelicModel r && r.Id != opt.Relic?.Id)) return m;
         }
         return null;
+    }
+
+    /// <summary>
+    /// A shop (upstream RunSession.ShopDecision): the entries, "离开", potions, potion discards when the belt is full and an
+    /// affordable potion is stocked, and stocked potions shown (with price) when the belt is full.
+    /// </summary>
+    public static Decision Shop(Player me, MerchantInventory inv, Func<MerchantEntry, bool> failed, Func<MerchantEntry, Func<Task>> buy,
+        Action leave, Func<PotionModel, Action> use, Func<uint, PotionModel, Action> discard)
+    {
+        var d = new Decision(DecisionKind.Shop) { Context = $"金币 {me.Gold}" };
+        ShopEntries(d, me, inv, failed, buy);
+        d.Add(ActionKind.Leave, "离开", leave);
+        AddPotions(d, me, use);
+        if (!me.HasOpenPotionSlots && inv.AllEntries.Any(e => e is MerchantPotionEntry && e.IsStocked && e.EnoughGold && !failed(e)))
+            AddPotionDiscards(d, me, discard);
+        if (!me.HasOpenPotionSlots)
+            foreach (var e in inv.AllEntries) if (e is MerchantPotionEntry { Model: { } p } && e.IsStocked) d.Shown.Add((p, Zone.Offer, e.Cost));
+        return d;
+    }
+
+    /// <summary>Upstream RunSession.AddShopEntries: affordable stocked entries are "买 X (price)"; unaffordable ones are seen with their price.</summary>
+    public static void ShopEntries(Decision d, Player me, MerchantInventory inv, Func<MerchantEntry, bool> failed, Func<MerchantEntry, Func<Task>> buy)
+    {
+        foreach (MerchantEntry e in inv.AllEntries)
+        {
+            if (e.IsStocked && !e.EnoughGold && !failed(e) && e is not MerchantCardRemovalEntry { Used: true }) d.Locked.Add((EntryObject(e), e.Cost));
+            if (!e.IsStocked || !e.EnoughGold || failed(e)) continue;
+            if (e is MerchantPotionEntry && !me.HasOpenPotionSlots) continue;
+            if (e is MerchantCardRemovalEntry removal)
+            {
+                if (removal.Used) continue;
+                d.Add(ActionKind.Buy, $"买 删牌 ({e.Cost})", buy(removal), a: removal, f0: e.Cost);
+                continue;
+            }
+            d.Add(ActionKind.Buy, $"买 {EntryLabel(e)} ({e.Cost})", buy(e), a: EntryObject(e), f0: e.Cost);
+        }
+    }
+
+    /// <summary>Upstream RunSession.EntryObject: the card, relic or potion of an entry; the entry itself for card removal.</summary>
+    public static object EntryObject(MerchantEntry e) => e switch
+    {
+        MerchantCardEntry c => c.CreationResult.Card,
+        MerchantRelicEntry { Model: { } r } => r,
+        MerchantPotionEntry { Model: { } p } => p,
+        _ => e,
+    };
+
+    public static string EntryLabel(MerchantEntry e) => e switch
+    {
+        MerchantCardEntry c => c.CreationResult.Card.Id.Entry,
+        MerchantRelicEntry r => r.Model?.Id.Entry ?? "遗物",
+        MerchantPotionEntry p => p.Model?.Id.Entry ?? "药水",
+        MerchantCardRemovalEntry => "删牌",
+        _ => e.GetType().Name,
+    };
+
+    /// <summary>Upstream RunSession.AddPotionDiscards: "丢弃 X" per potion slot.</summary>
+    public static void AddPotionDiscards(Decision d, Player me, Func<uint, PotionModel, Action> discard)
+    {
+        if (!me.CanUseOrRemovePotions) return;
+        var slots = me.PotionSlots;
+        for (int i = 0; i < slots.Count; i++)
+            if (slots[i] is { IsQueued: false } p)
+                d.Add(ActionKind.DiscardPotion, "丢弃 " + p.Id.Entry, discard((uint)i, p), a: p);
     }
 
     /// <summary>Potions usable outside combat, as candidates "用 X" (upstream AddPotionActions).</summary>
