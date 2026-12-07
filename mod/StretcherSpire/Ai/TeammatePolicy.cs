@@ -66,7 +66,8 @@ internal static class TeammatePolicy
     {
         // The network was trained solo: it has never seen another player as a target, and the encoder does not index the
         // other players' creatures. Leave those choices out (Ironclad cards and potions rarely target an ally anyway).
-        var choices = CombatChoices.For(mate).Where(c => c.Target == null || !c.Target.IsPlayer || c.Target == mate.Creature).ToList();
+        var choices = CombatChoices.For(mate).Where(c => c.Target == null || !c.Target.IsPlayer || c.Target == mate.Creature)
+            .Where(c => Switches.CombatPotions || c.Potion == null).ToList();
         if (choices.Count == 0)
             return new TeammatePick(null, "结束回合 (nothing playable)");
         var d = new Decision(DecisionKind.Combat) { Context = $"第 {mate.PlayerCombatState?.TurnNumber} 回合" };

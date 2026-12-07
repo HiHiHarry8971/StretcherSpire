@@ -32,7 +32,8 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.7) ----");
+            Note("---- loaded (spike 0.0.8) ----");
+            Switches.Load(Path.GetDirectoryName(LogPath)!);
             // Patch class by class, so one failing patch does not stop the others.
             var harmony = new Harmony("StretcherSpire");
             foreach (Type t in typeof(StretcherSpireMod).Assembly.GetTypes())
@@ -132,6 +133,11 @@ internal static class AddTeammates
         }
         if (players.Count != 1)
             return;
+        if (!Switches.Teammates)
+        {
+            StretcherSpireMod.Note("skip: switch teammates=off, single-player run");
+            return;
+        }
         try
         {
             Player boss = players[0];

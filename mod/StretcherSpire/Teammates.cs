@@ -48,6 +48,27 @@ internal static class Team
         return rs == null ? Enumerable.Empty<Player>() : rs.Players.Where(p => !LocalContext.IsMe(p));
     }
 
+    /// <summary>
+    /// Waits for <paramref name="t"/> at most <paramref name="seconds"/> (game time, on the game thread); false on timeout.
+    /// For awaits on game flows driven for a teammate that the UI would normally finish: never hang on them.
+    /// </summary>
+    internal static async Task<bool> Within(Task t, double seconds)
+    {
+        if (t.IsCompleted) return true;
+        await Task.WhenAny(t, Delay(seconds));
+        return t.IsCompleted;
+    }
+
+    /// <summary>A real-time wait on a Godot timer (unlike Cmd.Wait, it is not skipped in Instant fast mode or at combat end).</summary>
+    internal static Task Delay(double seconds)
+    {
+        var tree = (SceneTree)Engine.GetMainLoop();
+        var timer = tree.CreateTimer(seconds);
+        var tick = new TaskCompletionSource();
+        timer.Timeout += () => tick.TrySetResult();
+        return tick.Task;
+    }
+
     internal static int LocalSlot()
     {
         RunState? rs = RunManager.Instance.DebugOnlyGetState();
@@ -169,10 +190,24 @@ internal static class TeammateChoiceSkip
 {
     internal static readonly ConditionalWeakTable<PlayerChoiceResult, object> Sentinels = new();
 
+    private static ulong _frame;
+    private static int _inFrame;
+
     private static bool Prefix(Player player, uint choiceId, ref Task<PlayerChoiceResult> __result)
     {
         if (!Team.Active || LocalContext.IsMe(player))
             return true;
+        // The answers are synchronous: a game loop that asks again after every answer (a card reward kept open, a
+        // selection that needs more cards) would spin inside one frame forever. Break such a loop with an exception.
+        ulong frame = Engine.GetProcessFrames();
+        _inFrame = frame == _frame ? _inFrame + 1 : 1;
+        _frame = frame;
+        if (_inFrame > 40)
+        {
+            StretcherSpireMod.Note($"choice {choiceId} for teammate #{player.NetId}: 40 choices in one frame, loop broken with an exception");
+            _inFrame = 0;
+            throw new InvalidOperationException("StretcherSpire: teammate choice loop broken");
+        }
         if (TeammateAnswers.Ask(player) is { } answer)
         {
             __result = Task.FromResult(answer);
@@ -328,7 +363,9 @@ internal static class DeadBossTurnPass
         try
         {
             await Cmd.Wait(0.6f);
-            foreach (Player mate in cs.Players.Where(p => !LocalContext.IsMe(p)).ToList())
+            if (!Switches.Combat)
+                StretcherSpireMod.Note("teammates sit this turn out (switch combat=off)");
+            else foreach (Player mate in cs.Players.Where(p => !LocalContext.IsMe(p)).ToList())
             {
                 if (!StillOn(gen) || BossEndedTurn(cs))
                     break;
@@ -336,9 +373,11 @@ internal static class DeadBossTurnPass
                     continue;
                 int played = 0;
                 // Ironclad teammates: AlphaDefect's network (Ai/TeammatePolicy.cs); others, or after a network failure: rules.
-                bool net = TeammatePolicy.Handles(mate);
+                bool net = Switches.CombatNet && TeammatePolicy.Handles(mate);
                 while (played < (net ? MaxNetActionsPerTurn : MaxPlaysPerTurn) && StillOn(gen) && !BossEndedTurn(cs) && !mate.Creature.IsDead)
                 {
+                    if (!await QueueIdle(gen) || !cs.Enemies.Any(e => e.IsAlive))
+                        break;
                     CardModel? card;
                     Creature? target;
                     if (net)
@@ -367,8 +406,7 @@ internal static class DeadBossTurnPass
                     StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} plays {card.Id.Entry}" + (target == null ? "" : $" → {target.Name}"));
                     var action = new PlayCardAction(card, target);
                     RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
-                    await Task.WhenAny(action.CompletionTask, Cmd.Wait(8f, ignoreCombatEnd: true));
-                    if (!action.CompletionTask.IsCompleted)
+                    if (!await Team.Within(action.CompletionTask, 8))
                     {
                         StretcherSpireMod.Note($"#{mate.NetId}: card {card.Id.Entry} still {action.State} after 8 s; teammate stops for this turn");
                         break;
@@ -401,7 +439,7 @@ internal static class DeadBossTurnPass
         potion.EnqueueManualUse(target);
         for (int i = 0; i < 80; i++)
         {
-            await Cmd.Wait(0.1f, ignoreCombatEnd: true);
+            await Team.Delay(0.1);
             if (!mate.Potions.Contains(potion) || !potion.IsQueued)
             {
                 StretcherSpireMod.Note($"#{mate.NetId}: {potion.Id.Entry} " + (mate.Potions.Contains(potion) ? "cancelled" : "used"));
@@ -410,6 +448,23 @@ internal static class DeadBossTurnPass
         }
         StretcherSpireMod.Note($"#{mate.NetId}: potion {potion.Id.Entry} still queued after 8 s; teammate stops for this turn");
         return false;
+    }
+
+    /// <summary>
+    /// Waits (at most 3 s) until no player's action is running, so a teammate decides on a settled state and not in the
+    /// middle of 老大's card. False when the turn ended meanwhile.
+    /// </summary>
+    private static async Task<bool> QueueIdle(int gen)
+    {
+        for (int i = 0; i < 30 && StillOn(gen); i++)
+        {
+            bool busy;
+            try { busy = RunManager.Instance.ActionQueueSet.AreAnyPlayerDrivenActionsBeingExecuted(); }
+            catch { return StillOn(gen); }
+            if (!busy) return StillOn(gen);
+            await Team.Delay(0.1);
+        }
+        return StillOn(gen);
     }
 
     private static bool BossEndedTurn(CombatState cs)

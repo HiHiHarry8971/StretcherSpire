@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace StretcherSpire;
+
+/// <summary>
+/// Feature switches for bisecting an in-game failure without rebuilding. Read once at load from
+/// <c>%APPDATA%\SlayTheSpire2\StretcherSpire\switches.txt</c>: one <c>name = off</c> (or <c>on</c>) per line, <c>#</c> starts a
+/// comment. A missing file or unknown name changes nothing; every switch is on by default. The effective values are logged.
+/// </summary>
+internal static class Switches
+{
+    /// <summary>Add the two teammates to new standard runs at all (off: plain single-player, the mod does nothing else).</summary>
+    internal static bool Teammates = true;
+    /// <summary>Teammates act in combat (off: they never play a card; 老大 fights alone beside them).</summary>
+    internal static bool Combat = true;
+    /// <summary>Combat by the Ironclad network (off: the old simple rules).</summary>
+    internal static bool CombatNet = true;
+    /// <summary>The network may drink potions in combat (off: cards only).</summary>
+    internal static bool CombatPotions = true;
+    /// <summary>Teammates handle their reward sets: gold, card rewards, closing the set (off: their sets stay open, as in 0.0.6).</summary>
+    internal static bool Rewards = true;
+    /// <summary>Teammates use AlphaDefect's whole rewards screen: potions, relics, and which reward first (off: gold and card rewards only, 0.0.7).</summary>
+    internal static bool OtherRewards = true;
+    /// <summary>Teammates choose at the rest site (off: their sites close when 老大 leaves, as in 0.0.6).</summary>
+    internal static bool RestSite = true;
+    /// <summary>Teammates may smith at the rest site (off: Smith is never chosen; heal and the other options still are).</summary>
+    internal static bool Smith = true;
+    /// <summary>Teammates vote on treasure after 老大 with the network (off: the game's own random dummy votes, as in 0.0.6).</summary>
+    internal static bool Treasure = true;
+
+    private static readonly Dictionary<string, Action<bool>> Setters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["teammates"] = v => Teammates = v,
+        ["combat"] = v => Combat = v,
+        ["combat_net"] = v => CombatNet = v,
+        ["combat_potions"] = v => CombatPotions = v,
+        ["rewards"] = v => Rewards = v,
+        ["other_rewards"] = v => OtherRewards = v,
+        ["rest_site"] = v => RestSite = v,
+        ["smith"] = v => Smith = v,
+        ["treasure"] = v => Treasure = v,
+    };
+
+    internal static void Load(string dir)
+    {
+        string path = Path.Combine(dir, "switches.txt");
+        try
+        {
+            if (File.Exists(path))
+                foreach (string raw in File.ReadAllLines(path))
+                {
+                    string line = raw.Split('#')[0].Trim();
+                    if (line.Length == 0) continue;
+                    string[] kv = line.Split('=', 2);
+                    string name = kv[0].Trim(), val = kv.Length > 1 ? kv[1].Trim().ToLowerInvariant() : "";
+                    if (!Setters.TryGetValue(name, out var set) || (val != "on" && val != "off"))
+                    {
+                        StretcherSpireMod.Note($"switches: ignored line '{raw.Trim()}'");
+                        continue;
+                    }
+                    set(val == "on");
+                }
+        }
+        catch (Exception e) { StretcherSpireMod.Note("switches: reading failed, all on: " + e.Message); }
+        StretcherSpireMod.Note("switches: " + string.Join(", ", new (string, bool)[]
+        {
+            ("teammates", Teammates), ("combat", Combat), ("combat_net", CombatNet), ("combat_potions", CombatPotions), ("rewards", Rewards),
+            ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure),
+        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + (File.Exists(path) ? "" : " (no switches.txt)"));
+    }
+}

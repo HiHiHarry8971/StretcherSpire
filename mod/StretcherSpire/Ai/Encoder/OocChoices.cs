@@ -61,6 +61,41 @@ public static class OocChoices
         return res;
     }
 
+    /// <summary>
+    /// The rewards screen (upstream RunSession.RewardsDecision): "领 X" per available reward, their card rewards' cards
+    /// shown, "离开" unless the set forbids skipping, potions, and potion discards when the belt is full and a potion is on offer.
+    /// </summary>
+    public static Decision Rewards(Player me, RewardsSet set, IReadOnlyList<Reward> available, bool terminal, Func<Reward, Action> take,
+        Action leave, Func<PotionModel, Action> use, Func<uint, PotionModel, Action> discard)
+    {
+        var d = new Decision(DecisionKind.Rewards) { Context = terminal ? "战斗奖励" : "额外奖励" };
+        foreach (var r in available) d.Add(ActionKind.TakeReward, "领 " + RewardLabel(r), take(r), a: r);
+        foreach (var r in available) if (r is MegaCrit.Sts2.Core.Rewards.CardReward cr) ShowRewardCards(d, set, cr);
+        if (!set.DisallowSkipping || available.Count == 0) d.Add(ActionKind.Leave, "离开", leave);
+        AddPotions(d, me, use);
+        if (!me.HasOpenPotionSlots && set.Rewards.Any(r => r is PotionReward && !r.SuccessfullySelected))
+        {
+            if (me.CanUseOrRemovePotions)
+            {
+                var slots = me.PotionSlots;
+                for (int i = 0; i < slots.Count; i++)
+                    if (slots[i] is { IsQueued: false } p)
+                        d.Add(ActionKind.DiscardPotion, "丢弃 " + p.Id.Entry, discard((uint)i, p), a: p);
+            }
+            foreach (var r in set.Rewards) if (r is PotionReward { Potion: not null } p && !p.SuccessfullySelected) d.Shown.Add((p, Zone.Offer, 0));
+        }
+        return d;
+    }
+
+    public static string RewardLabel(Reward r) => r switch
+    {
+        GoldReward => "金币",
+        PotionReward p => "药水 " + p.Potion?.Id.Entry,
+        RelicReward rr => "遗物 " + rr.Relic?.Id.Entry,
+        MegaCrit.Sts2.Core.Rewards.CardReward => "卡牌奖励",
+        _ => r.GetType().Name,
+    };
+
     /// <summary>Potions usable outside combat, as candidates "用 X" (upstream AddPotionActions).</summary>
     public static void AddPotions(Decision d, Player me, Func<PotionModel, Action> use)
     {

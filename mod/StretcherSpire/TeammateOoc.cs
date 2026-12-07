@@ -47,22 +47,31 @@ internal static class TeammateAnswers
 }
 
 /// <summary>
-/// Card rewards after combat. The game makes a reward set for every player, but only the local player's is ever
-/// selected. For each teammate's set: take its gold (AlphaDefect's training runs took gold automatically), then open
-/// each card reward the way a remote player's selection arrives (RewardsSetSynchronizer.SelectRewardForPlayer), so
-/// the game's own CardReward.OnSelect adds the card to the deck. Its remote choice is answered by the Ironclad network
-/// over the cards and "Skip" (a reroll is in the frame but never taken). Any failure: skip, logged.
+/// Teammates' reward sets, in every room (combat, events, rest-site extras...). The game makes a reward set for every
+/// player but only the local player's is ever selected; a teammate's set would stay open forever, and a flow that awaits
+/// it (an event option, a rest-site heal with extra rewards) would never end. For each teammate set:
+/// gold is taken (AlphaDefect took gold automatically), then
+/// - switch other_rewards on: like AlphaDefect's rewards screen: relics without downside are taken, then the network
+///   picks among "领 X" (any reward) and "离开", repeatedly;
+/// - other_rewards off: every card reward in turn (0.0.7).
+/// A card reward is opened the way a remote player's selection arrives (RewardsSetSynchronizer.SelectRewardForPlayer),
+/// and its remote choice is answered by the network over the cards and "Skip". Every selection has a timeout. At the
+/// end whatever is left is skipped and the set closes (skipped rewards get the game's own OnSkipped). Failures: skip, logged.
 /// </summary>
 [HarmonyPatch(typeof(RewardsSetSynchronizer), nameof(RewardsSetSynchronizer.BeginRewardsSet))]
 internal static class TeammateCardRewards
 {
     private static readonly MethodInfo SelectFor = AccessTools.Method(typeof(RewardsSetSynchronizer), "SelectRewardForPlayer", new[] { typeof(Player), typeof(int) });
+    private static readonly MethodInfo SkipTop = AccessTools.Method(typeof(RewardsSetSynchronizer), "SkipRewardsSetOnStackTopForPlayer", new[] { typeof(Player) });
+    private static readonly MethodInfo StateFor = AccessTools.Method(typeof(RewardsSetSynchronizer), "GetRewardStateForPlayer", new[] { typeof(Player) });
+    private const int MaxSteps = 12;
+    private static HashSet<string>? _noDownside;
 
     private static void Postfix(RewardsSetSynchronizer __instance, RewardsSet set)
     {
         try
         {
-            if (!Team.Active || LocalContext.IsMe(set.Player) || set.Room is not CombatRoom)
+            if (!Switches.Rewards || !Team.Active || LocalContext.IsMe(set.Player))
                 return;
             Callable.From(() => TaskHelper.RunSafely(Take(__instance, set))).CallDeferred();
         }
@@ -73,22 +82,70 @@ internal static class TeammateCardRewards
     {
         Player mate = set.Player;
         var attempted = new HashSet<Reward>();
-        foreach (var gold in set.Rewards.OfType<GoldReward>().ToList())
+        string room = set.Room?.GetType().Name ?? "?";
+        StretcherSpireMod.Note($"#{mate.NetId} rewards ({room}): {string.Join(", ", set.Rewards.Select(OocChoices.RewardLabel))}");
+        try
         {
-            attempted.Add(gold);
-            await Select(sync, set, gold, "gold");
+            foreach (var gold in set.Rewards.OfType<GoldReward>().ToList())
+            {
+                attempted.Add(gold);
+                if (!await Select(sync, set, gold, "gold")) return;
+            }
+            if (Switches.OtherRewards)
+                await Screen(sync, set, attempted);
+            else
+                foreach (var cr in set.Rewards.OfType<CardReward>().ToList())
+                {
+                    if (cr.SuccessfullySelected) continue;
+                    attempted.Add(cr);
+                    if (!await OpenCardReward(sync, set, cr, attempted)) return;
+                }
         }
-        foreach (var cr in set.Rewards.OfType<CardReward>().ToList())
+        catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} rewards failed: " + e); }
+        finally { Close(sync, set); }
+        StretcherSpireMod.Note($"#{mate.NetId} rewards done: deck {PileType.Deck.GetPile(mate).Cards.Count} cards, gold {mate.Gold}, potions {mate.Potions.Count()}, relics {mate.Relics.Count}");
+    }
+
+    /// <summary>AlphaDefect's rewards screen for a teammate (upstream RewardsFlow.Select, without potion use or discards).</summary>
+    private static async Task Screen(RewardsSetSynchronizer sync, RewardsSet set, HashSet<Reward> attempted)
+    {
+        Player mate = set.Player;
+        for (int step = 0; step < MaxSteps && !sync.IsRewardsSetCompleted(set); step++)
         {
-            if (cr.SuccessfullySelected) continue;
-            attempted.Add(cr);
-            bool asked = false;
-            // CardReward.OnSelect asks again after an alternative that keeps the screen open: the second answer is "skip"
-            TeammateAnswers.Set(mate, () => asked ? null : Decide(mate, set, cr, attempted, ref asked));
-            try { await Select(sync, set, cr, "card reward"); }
-            finally { TeammateAnswers.Clear(mate); }
+            if (set.Rewards.FirstOrDefault(r => r is RelicReward rr && rr.ParentRewardSet == null && NoDownside.Contains(rr.Relic?.Id.Entry ?? "")
+                    && !r.SuccessfullySelected && !attempted.Contains(r)) is { } free)
+            {
+                attempted.Add(free);
+                if (!await Select(sync, set, free, "relic (no downside)")) return;
+                continue;
+            }
+            var available = set.Rewards.Where(r => !r.SuccessfullySelected && !attempted.Contains(r))
+                .Where(r => r is not PotionReward || mate.HasOpenPotionSlots).ToList();
+            if (available.Count == 0) return;
+            Reward? choice = null;
+            bool leave = false;
+            var d = OocChoices.Rewards(mate, set, available, set.Room is CombatRoom, r => () => choice = r, () => leave = true, _ => () => { }, (_, _) => () => { });
+            int? pick;
+            RewardsFlow.ActiveSet = set;
+            try { pick = TeammatePolicy.Pick(mate, d, ch => ch.Kind is ActionKind.TakeReward or ActionKind.Leave, "rewards"); }
+            finally { RewardsFlow.ActiveSet = null; }
+            if (pick == null) return;
+            _ = d.Choices[pick.Value].Run();
+            if (leave || choice == null) return;
+            attempted.Add(choice);
+            bool ok = choice is CardReward cr ? await OpenCardReward(sync, set, cr, attempted) : await Select(sync, set, choice, OocChoices.RewardLabel(choice));
+            if (!ok) return;
         }
-        StretcherSpireMod.Note($"#{mate.NetId} rewards done: deck {PileType.Deck.GetPile(mate).Cards.Count} cards, gold {mate.Gold}");
+    }
+
+    private static async Task<bool> OpenCardReward(RewardsSetSynchronizer sync, RewardsSet set, CardReward cr, HashSet<Reward> attempted)
+    {
+        Player mate = set.Player;
+        bool asked = false;
+        // CardReward.OnSelect asks again (synchronously) after an answer that keeps the screen open: the second answer is "skip"
+        TeammateAnswers.Set(mate, () => asked ? null : Decide(mate, set, cr, attempted, ref asked));
+        try { return await Select(sync, set, cr, "card reward"); }
+        finally { TeammateAnswers.Clear(mate); }
     }
 
     private static PlayerChoiceResult? Decide(Player mate, RewardsSet set, CardReward cr, HashSet<Reward> attempted, ref bool asked)
@@ -109,16 +166,67 @@ internal static class TeammateCardRewards
         finally { RewardsFlow.ActiveSet = null; RewardsFlow.ActiveChoice = null; RewardsFlow.ActiveAttempted = null; }
     }
 
-    private static async Task Select(RewardsSetSynchronizer sync, RewardsSet set, Reward r, string what)
+    /// <summary>How long one reward selection for a teammate may take before it is given up (it then dangles, harmlessly).</summary>
+    internal const double SelectTimeout = 10;
+
+    /// <summary>Selects one reward of a teammate's set; false when it timed out (then nothing more is selected from this set).</summary>
+    private static async Task<bool> Select(RewardsSetSynchronizer sync, RewardsSet set, Reward r, string what)
     {
-        int index = -1;
-        for (int i = 0; i < set.Rewards.Count; i++) if (set.Rewards[i] == r) index = i;
+        int index = set.Rewards.ToList().IndexOf(r);
+        if (index < 0 || !OnTop(sync, set)) { StretcherSpireMod.Note($"#{set.Player.NetId} {what}: set not on top any more, skipped"); return false; }
         try
         {
-            await (Task)SelectFor.Invoke(sync, new object[] { set.Player, index })!;
+            var t = (Task)SelectFor.Invoke(sync, new object[] { set.Player, index })!;
+            if (!await Team.Within(t, SelectTimeout))
+            {
+                StretcherSpireMod.Note($"#{set.Player.NetId} {what}: no answer after {SelectTimeout} s, given up");
+                return false;
+            }
+            await t;    // rethrows its exception, if any
             StretcherSpireMod.Note($"#{set.Player.NetId} {what}: {(r.SuccessfullySelected ? "taken" : "skipped")}");
         }
         catch (Exception e) { StretcherSpireMod.Note($"#{set.Player.NetId} {what} failed, skipped: " + (e.InnerException ?? e)); }
+        return true;
+    }
+
+    /// <summary>The game selects and skips on the top of a player's reward stack only: is this set on top?</summary>
+    private static bool OnTop(RewardsSetSynchronizer sync, RewardsSet set)
+    {
+        var stack = Traverse.Create(StateFor.Invoke(sync, new object[] { set.Player })).Field("rewardsStack").GetValue<IList>();
+        return stack.Count > 0 && ReferenceEquals(Traverse.Create(stack[stack.Count - 1]).Field("set").GetValue<RewardsSet>(), set);
+    }
+
+    /// <summary>Skips what is left, so the set completes and nothing waits on it; only when it is on top of the stack.</summary>
+    private static void Close(RewardsSetSynchronizer sync, RewardsSet set)
+    {
+        try
+        {
+            if (sync.IsRewardsSetCompleted(set)) return;
+            if (!OnTop(sync, set)) { StretcherSpireMod.Note($"#{set.Player.NetId} rewards: set not on top, left open"); return; }
+            SkipTop.Invoke(sync, new object[] { set.Player });
+            StretcherSpireMod.Note($"#{set.Player.NetId} rewards: rest skipped, set closed");
+        }
+        catch (Exception e) { StretcherSpireMod.Note($"#{set.Player.NetId} rewards: closing failed: " + (e.InnerException ?? e)); }
+    }
+
+    /// <summary>AlphaDefect's list of relics without downside (no_downside_relics.txt in the mod folder); empty if missing.</summary>
+    private static HashSet<string> NoDownside
+    {
+        get
+        {
+            if (_noDownside != null) return _noDownside;
+            try
+            {
+                string path = System.IO.Path.Combine(ModDependencies.ModDir, "no_downside_relics.txt");
+                _noDownside = System.IO.File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet();
+            }
+            catch (Exception e)
+            {
+                StretcherSpireMod.Note("no_downside_relics.txt not read, every relic goes to the network: " + e.Message);
+                _noDownside = new HashSet<string>();
+            }
+            return _noDownside;
+        }
     }
 }
 
@@ -136,7 +244,7 @@ internal static class TeammateRestChoice
 
     private static void Postfix(RestSiteSynchronizer __instance)
     {
-        if (Team.Active)
+        if (Switches.RestSite && Team.Active)
             Callable.From(() => TaskHelper.RunSafely(Run(__instance))).CallDeferred();
     }
 
@@ -152,6 +260,8 @@ internal static class TeammateRestChoice
         }
         catch (Exception e) { StretcherSpireMod.Note("teammate rest sites failed: " + e); }
     }
+
+    private const double ChoiceTimeout = 10;
 
     private static async Task One(RestSiteSynchronizer sync, Player mate)
     {
@@ -170,17 +280,21 @@ internal static class TeammateRestChoice
         }
         if (d.Choices.Count == 0) { StretcherSpireMod.Note($"#{mate.NetId} rest site: no option"); return; }
         OocChoices.AddPotions(d, mate, _ => () => { });
-        int? pick = TeammatePolicy.Pick(mate, d, ch => ch.Kind == ActionKind.RestOption, "rest site");
+        int? pick = TeammatePolicy.Pick(mate, d, ch => ch.Kind == ActionKind.RestOption && (Switches.Smith || ch.A is not SmithRestSiteOption), "rest site");
         if (pick == null) return;
         _ = d.Choices[pick.Value].Run();
         string label = opts[chosen].OptionId;
         try
         {
-            bool ok;
-            // the selector answers Smith's card pick only; any other option's card choice stays a skip
+            string result;
+            // the selector answers Smith's card pick only; any other option's card choice stays a skip. It is popped
+            // when the choice ends or times out, so it never outlives this teammate's choice.
             using (opts[chosen] is SmithRestSiteOption ? RunManager.Instance.CardSelectorStack.PushSelector(mate, new TeammateUpgradeSelector(mate)) : null)
-                ok = await (Task<bool>)ChooseOption.Invoke(sync, new object[] { mate, chosen })!;
-            StretcherSpireMod.Note($"#{mate.NetId} rest site: {label} → {(ok ? "done" : "not done")}, HP {mate.Creature.CurrentHp}/{mate.Creature.MaxHp}");
+            {
+                var t = (Task<bool>)ChooseOption.Invoke(sync, new object[] { mate, chosen })!;
+                result = !await Team.Within(t, ChoiceTimeout) ? $"no result after {ChoiceTimeout} s, given up" : await t ? "done" : "not done";
+            }
+            StretcherSpireMod.Note($"#{mate.NetId} rest site: {label} → {result}, HP {mate.Creature.CurrentHp}/{mate.Creature.MaxHp}");
         }
         catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} rest site choice failed: " + (e.InnerException ?? e)); }
         finally
@@ -223,64 +337,54 @@ internal sealed class TeammateUpgradeSelector(Player mate) : ICardSelector
     public CardRewardSelection GetSelectedCardReward(IReadOnlyList<CardCreationResult> options, IReadOnlyList<CardRewardAlternative> alternatives) => default;
 }
 
-/// <summary>Treasure: the game's dummy votes (random, before 老大) are off; teammates vote after 老大 (<see cref="TeammateRelicVotes"/>).</summary>
-[HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), "VoteForDummyPlayers")]
-internal static class NoDummyRelicVotes
-{
-    private static bool Prefix() => !Team.Active;
-}
-
 /// <summary>
-/// Treasure: once 老大's vote is in, each teammate votes with the network over the relics and "skip". 老大's relic stays
-/// in the teammate's frame but is not available to it (no contest with 老大 for now; the "手滑" rule is not done).
-/// Every teammate always casts a vote (on a failure: the first relic that is not 老大's), otherwise the vote would never complete.
+/// Treasure: the game casts a random vote for every teammate when relic picking begins (VoteForDummyPlayers), so the
+/// room never waits on them. Just before 老大's vote counts (老大's PickRelicAction calls OnPicked), each teammate
+/// replaces that random vote with the network's choice over the relics and "skip"; 老大's relic is in the frame but not
+/// available to it (no contest with 老大 for now; "手滑" is not done). On any failure the random vote stands.
 /// </summary>
 [HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), nameof(TreasureRoomRelicSynchronizer.OnPicked))]
 internal static class TeammateRelicVotes
 {
     private static bool _inside;
 
-    private static void Postfix(TreasureRoomRelicSynchronizer __instance, Player player, int? index, int roundIndex)
+    private static void Prefix(TreasureRoomRelicSynchronizer __instance, Player player, int? index, int roundIndex)
     {
-        if (_inside || !Team.Active || !LocalContext.IsMe(player))
+        if (_inside || !Switches.Treasure || !Team.Active || !LocalContext.IsMe(player))
             return;
         _inside = true;
         try
         {
+            var relics = __instance.CurrentRelics;
+            if (relics == null || relics.Count == 0) return;
             foreach (Player mate in Team.Teammates().ToList())
             {
-                int? vote = null;
-                try { vote = Decide(mate, __instance.CurrentRelics, index); }
-                catch (Exception e) { vote = Fallback(__instance.CurrentRelics, index); StretcherSpireMod.Note($"#{mate.NetId} treasure decision failed, first relic not 老大's: " + e); }
                 try
                 {
+                    int? vote = Decide(mate, relics, index);
+                    if (vote == NoVote) { StretcherSpireMod.Note($"#{mate.NetId} treasure: no decision, the game's random vote stands"); continue; }
                     __instance.OnPicked(mate, vote, roundIndex);
-                    StretcherSpireMod.Note($"#{mate.NetId} treasure: votes {(vote == null ? "skip" : __instance.CurrentRelics?[vote.Value].Id.Entry)} (老大: {(index == null ? "skip" : __instance.CurrentRelics?[index.Value].Id.Entry)})");
+                    StretcherSpireMod.Note($"#{mate.NetId} treasure: votes {(vote == null ? "skip" : relics[vote.Value].Id.Entry)} (老大: {(index == null ? "skip" : relics[index.Value].Id.Entry)})");
                 }
-                catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} treasure vote failed: " + e); }
+                catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} treasure vote failed, the game's random vote stands: " + e); }
             }
         }
+        catch (Exception e) { StretcherSpireMod.Note("treasure votes failed: " + e); }
         finally { _inside = false; }
     }
 
-    private static int? Decide(Player mate, IReadOnlyList<RelicModel>? relics, int? bossPick)
+    private const int NoVote = -1;
+
+    /// <summary>The network's vote: a relic index, null for skip, or <see cref="NoVote"/> when there is no decision.</summary>
+    private static int? Decide(Player mate, IReadOnlyList<RelicModel> relics, int? bossPick)
     {
-        if (relics == null || relics.Count == 0) return null;
         var d = new Decision(DecisionKind.Treasure);
         for (int i = 0; i < relics.Count; i++)
             d.Add(ActionKind.PickRelic, "拿 " + relics[i].Id.Entry, () => { }, a: relics[i]);   // choice i is relic i
         d.Add(ActionKind.SkipRelic, "跳过", () => { });
         OocChoices.AddPotions(d, mate, _ => () => { });
         int? pick = TeammatePolicy.Pick(mate, d, ch => ch.Kind == ActionKind.SkipRelic || (ch.Kind == ActionKind.PickRelic && !ReferenceEquals(ch.A, bossPick is { } b ? relics[b] : null)), "treasure");
-        // no network answer: a skipper gets no consolation relic, so vote like the game's dummies did (but not 老大's relic)
-        if (pick == null) return Fallback(relics, bossPick);
+        if (pick == null) return NoVote;
         return d.Choices[pick.Value].Kind == ActionKind.PickRelic ? pick : null;
-    }
-
-    private static int? Fallback(IReadOnlyList<RelicModel>? relics, int? bossPick)
-    {
-        if (relics == null) return null;
-        for (int i = 0; i < relics.Count; i++) if (i != bossPick) return i;
-        return null;
     }
 }

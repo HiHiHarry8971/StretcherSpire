@@ -132,6 +132,30 @@ if ($WholeEngine) {
 '@
     Patch "Engine\RunSession.cs" ($oldPotions -replace "`r`n", "`n") "        StretcherSpire.Ai.OocChoices.AddPotions(d, Me, p => () => p.EnqueueManualUse(null));`n" 1
 
+    $oldRewards = @'
+        var d = new Decision(DecisionKind.Rewards) { Context = pr.IsTerminal ? "战斗奖励" : "额外奖励" };
+        var available = pr.Available;
+        foreach (var r in available) d.Add(ActionKind.TakeReward, "领 " + RewardLabel(r), () => pr.Take(r), a: r);
+        // 版本 18（决策记录 210）：每个没领的卡牌奖励的牌都亮出来，区域按它在这组奖励里的先后分到“第 1/2/3 组奖励”（同组的选项记录也在这个区域）
+        foreach (var r in available) if (r is CardReward cr) ShowRewardCards(d, pr.Set, cr);
+        // NeowsBones 等不许跳过（NRewardsScreen 禁用跳过按钮）：还有能领的就不能走
+        if (!pr.Set.DisallowSkipping || available.Count == 0) d.Add(ActionKind.Leave, "离开", pr.Proceed);
+        AddPotionActions(d);
+        // 药水栏满、界面上还有没领的药水时，可以先丢一瓶腾位置（战斗结束和事件给的药水都走这个界面）
+        if (!Me.HasOpenPotionSlots && pr.Set.Rewards.Any(r => r is PotionReward && !r.SuccessfullySelected))
+        {
+            AddPotionDiscards(d);
+            // 栏满时这瓶药水领不了、不是候选，但界面上照样显示
+            foreach (var r in pr.Set.Rewards) if (r is PotionReward { Potion: not null } p && !p.SuccessfullySelected) d.Shown.Add((p, Zone.Offer, 0));
+        }
+'@
+    $newRewards = @'
+        var d = StretcherSpire.Ai.OocChoices.Rewards(Me, pr.Set, pr.Available, pr.IsTerminal, r => () => pr.Take(r), pr.Proceed,
+            p => () => p.EnqueueManualUse(null), (slot, p) => () => RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(
+                new DiscardPotionGameAction(Me, slot, CombatManager.Instance.IsInProgress)));
+'@
+    Patch "Engine\RunSession.cs" ($oldRewards -replace "`r`n", "`n") ($newRewards -replace "`r`n", "`n") 1
+
     foreach ($f in "ObservationActor.cs", "CombatChoices.cs", "OocChoices.cs") {
         Copy-Item (Join-Path $PSScriptRoot "..\mod\StretcherSpire\Ai\Encoder\$f") (Join-Path $Dest "Engine\$f")
     }
