@@ -32,7 +32,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.5) ----");
+            Note("---- loaded (spike 0.0.6) ----");
             // Patch class by class, so one failing patch does not stop the others.
             var harmony = new Harmony("StretcherSpire");
             foreach (Type t in typeof(StretcherSpireMod).Assembly.GetTypes())
@@ -136,7 +136,13 @@ internal static class AddTeammates
         {
             Player boss = players[0];
             UnlockStateLike unlocks = new(SaveManager.Instance.GenerateUnlockStateFromProgress());
-            List<CharacterModel> pool = ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id && unlocks.Has(c)).ToList();
+            // Teammates are Ironclads: the Ironclad is the only character with an AlphaDefect network so far
+            // (Ai/TeammatePolicy.cs), whatever 老大 plays. If the game has no Ironclad model, fall back to other characters
+            // (unlocked ones first, not 老大's), which then play by the simple rules.
+            CharacterModel? ironclad = ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry == "IRONCLAD");
+            List<CharacterModel> pool = ironclad != null
+                ? Enumerable.Repeat(ironclad, StretcherSpireMod.DummyCount).ToList()
+                : ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id && unlocks.Has(c)).ToList();
             if (pool.Count < StretcherSpireMod.DummyCount)
                 pool = ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id).ToList();
             var list = new List<Player> { boss };

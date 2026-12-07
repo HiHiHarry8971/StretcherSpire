@@ -19,6 +19,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
+using StretcherSpire.Ai;
 
 namespace StretcherSpire;
 
@@ -256,7 +257,7 @@ internal static class LivingPlayerEndsTurn
 }
 
 /// <summary>
-/// Teammates' combat turn (spike: dumb rules, no network yet). At the start of each player turn every living
+/// Teammates' combat turn: Ironclad teammates by the network (Ai/TeammatePolicy.cs), others by dumb rules. At the start of each player turn every living
 /// teammate plays cards from its hand, one at a time, through the same action queue the UI uses. Teammates never
 /// press End Turn while 老大 stands, because in fake multiplayer one player's End Turn ends everyone's turn. If 老大 is
 /// down, a living teammate ends the turn once the teammates are done, or right away when 老大 falls after they are.
@@ -264,6 +265,8 @@ internal static class LivingPlayerEndsTurn
 internal static class DeadBossTurnPass
 {
     private const int MaxPlaysPerTurn = 12;
+    /// <summary>Safety cap for network-driven teammates (the game has no loop cut like the headless engine).</summary>
+    private const int MaxNetActionsPerTurn = 30;
     private const float SecondsBetweenCards = 0.35f;
 
     /// <summary>True between the start of a player turn (after set-up) and the end of that turn.</summary>
@@ -323,12 +326,35 @@ internal static class DeadBossTurnPass
                 if (mate.Creature.IsDead)
                     continue;
                 int played = 0;
-                while (played < MaxPlaysPerTurn && StillOn(gen) && !BossEndedTurn(cs) && !mate.Creature.IsDead)
+                // Ironclad teammates: AlphaDefect's network (Ai/TeammatePolicy.cs); others, or after a network failure: rules.
+                bool net = TeammatePolicy.Handles(mate);
+                while (played < (net ? MaxNetActionsPerTurn : MaxPlaysPerTurn) && StillOn(gen) && !BossEndedTurn(cs) && !mate.Creature.IsDead)
                 {
-                    (CardModel card, Creature? target)? pick = PickCard(cs, mate);
-                    if (pick == null)
-                        break;
-                    var (card, target) = pick.Value;
+                    CardModel? card;
+                    Creature? target;
+                    if (net)
+                    {
+                        TeammatePick? np = TeammatePolicy.Choose(mate);
+                        if (np == null) { net = false; continue; }
+                        if (np.Choice == null)
+                            break;    // the network ends its turn: the teammate stops acting (never ends the turn for 老大)
+                        if (np.Choice.Potion is { } potion)
+                        {
+                            if (!await UsePotion(mate, potion, np.Choice.Target))
+                                break;
+                            played++;
+                            await Cmd.Wait(SecondsBetweenCards);
+                            continue;
+                        }
+                        (card, target) = (np.Choice.Card!, np.Choice.Target);
+                    }
+                    else
+                    {
+                        (CardModel card, Creature? target)? pick = PickCard(cs, mate);
+                        if (pick == null)
+                            break;
+                        (card, target) = pick.Value;
+                    }
                     StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} plays {card.Id.Entry}" + (target == null ? "" : $" → {target.Name}"));
                     var action = new PlayCardAction(card, target);
                     RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
@@ -342,6 +368,8 @@ internal static class DeadBossTurnPass
                     played++;
                     await Cmd.Wait(SecondsBetweenCards);
                 }
+                if (played >= MaxNetActionsPerTurn)
+                    StretcherSpireMod.Note($"#{mate.NetId}: {played} actions this turn, safety cap reached");
                 StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} done: {played} card(s), {mate.PlayerCombatState?.Hand.Cards.Count ?? 0} left in hand, energy {mate.PlayerCombatState?.Energy}");
             }
         }
@@ -351,6 +379,28 @@ internal static class DeadBossTurnPass
             PassIfBossDown(cs, "teammates done", gen);
         else
             StretcherSpireMod.Note($"teammates done, turn already over (gen {gen}/{_turnGen}, playPhase={_playPhase}, inProgress={CombatManager.Instance.IsInProgress})");
+    }
+
+    /// <summary>
+    /// A teammate drinks a potion the way the game's potion popup does (PotionModel.EnqueueManualUse: a UsePotionAction
+    /// through ActionQueueSynchronizer.RequestEnqueue, like cards). Waits until the potion has left the belt or was
+    /// cancelled; false after 8 s.
+    /// </summary>
+    private static async Task<bool> UsePotion(Player mate, PotionModel potion, Creature? target)
+    {
+        StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} uses {potion.Id.Entry}" + (target == null ? "" : $" → {target.Name}"));
+        potion.EnqueueManualUse(target);
+        for (int i = 0; i < 80; i++)
+        {
+            await Cmd.Wait(0.1f, ignoreCombatEnd: true);
+            if (!mate.Potions.Contains(potion) || !potion.IsQueued)
+            {
+                StretcherSpireMod.Note($"#{mate.NetId}: {potion.Id.Entry} " + (mate.Potions.Contains(potion) ? "cancelled" : "used"));
+                return !mate.Potions.Contains(potion);
+            }
+        }
+        StretcherSpireMod.Note($"#{mate.NetId}: potion {potion.Id.Entry} still queued after 8 s; teammate stops for this turn");
+        return false;
     }
 
     private static bool BossEndedTurn(CombatState cs)

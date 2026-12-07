@@ -2,8 +2,9 @@
 # encode the game for any player, not only Players[0]. The copy goes to a build folder and is never committed.
 #
 #   -Dest <dir>        where to write the patched files
-#   -WholeEngine       copy the whole headless engine (for the solo check in dev\encoder_check.py) and also make
-#                      RunSession.CombatDecision use the mod's shared candidate builder; without it, only the encoder files
+#   -WholeEngine       copy the whole headless engine (for dev\encoder_check.py and dev\policy_run.ps1), make
+#                      RunSession.CombatDecision use the mod's shared candidate builder and add a "policy" mode that plays
+#                      with the mod's network code (dev\PolicyRun); without it, only the encoder files
 #
 # Every patch states how many times its text must occur; if upstream changes and a count is off, the script fails
 # instead of building something subtly different.
@@ -90,5 +91,14 @@ if ($WholeEngine) {
     foreach ($f in "ObservationActor.cs", "CombatChoices.cs") {
         Copy-Item (Join-Path $PSScriptRoot "..\mod\StretcherSpire\Ai\Encoder\$f") (Join-Path $Dest "Engine\$f")
     }
+
+    # 3. the engine can pick its own actions with the mod's network code ("policy" mode, dev/PolicyRun/PolicyDriver.cs)
+    New-Item -ItemType Directory -Force (Join-Path $Dest "Policy") | Out-Null
+    foreach ($f in "PolicyInput.cs", "PolicyNet.cs", "EncodedObs.cs") {
+        Copy-Item (Join-Path $PSScriptRoot "..\mod\StretcherSpire\Ai\$f") (Join-Path $Dest "Policy\$f")
+    }
+    Copy-Item (Join-Path $PSScriptRoot "..\dev\PolicyRun\PolicyDriver.cs") (Join-Path $Dest "Policy\PolicyDriver.cs")
+    Patch "Sts2Headless.csproj" "</Project>" "  <ItemGroup><PackageReference Include=`"Microsoft.ML.OnnxRuntime`" Version=`"1.22.0`" /></ItemGroup>`n</Project>" 1
+    Patch "Program.cs" "        switch (mode)`n        {" "        switch (mode)`n        {`n            case `"policy`": PolicyDriver.Run(pos, args); return;" 1
 }
 Write-Host "encoder linked into $Dest"
