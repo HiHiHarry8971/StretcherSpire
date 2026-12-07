@@ -91,6 +91,7 @@ internal static class FollowSharedEventVote
     {
         try
         {
+            StretcherSpireMod.Note($"event option clicked: {index}, team={Team.Active}, shared={__instance.IsShared}");
             if (!Team.Active || !__instance.IsShared)
                 return;
             uint page = (uint)PageField.GetValue(__instance)!;
