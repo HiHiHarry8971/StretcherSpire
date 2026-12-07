@@ -334,11 +334,15 @@ internal static class DeadBossTurnPass
                     RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
                     await Task.WhenAny(action.CompletionTask, Cmd.Wait(8f, ignoreCombatEnd: true));
                     if (!action.CompletionTask.IsCompleted)
-                        StretcherSpireMod.Note($"#{mate.NetId}: card {card.Id.Entry} did not finish in 8 s, moving on");
+                    {
+                        StretcherSpireMod.Note($"#{mate.NetId}: card {card.Id.Entry} still {action.State} after 8 s; teammate stops for this turn");
+                        break;
+                    }
+                    StretcherSpireMod.Note($"#{mate.NetId}: {card.Id.Entry} → {action.State}");
                     played++;
                     await Cmd.Wait(SecondsBetweenCards);
                 }
-                StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} done: {played} card(s)");
+                StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} done: {played} card(s), {mate.PlayerCombatState?.Hand.Cards.Count ?? 0} left in hand, energy {mate.PlayerCombatState?.Energy}");
             }
         }
         catch (Exception e) { StretcherSpireMod.Note("teammate turn failed: " + e); }
@@ -397,6 +401,29 @@ internal static class DeadBossTurnPass
             }
             catch (Exception e) { StretcherSpireMod.Note("turn pass failed: " + e); }
         }).CallDeferred();
+    }
+}
+
+/// <summary>
+/// A card that asks its owner to choose (discard a card, pick a target card...) pauses its action. After the choice,
+/// only the local player's game asks to resume it; for a remote player the resume would come over the network. For a
+/// teammate nothing comes, so the action, and with it the end of the turn, would wait forever. Ask for the resume
+/// here on the teammate's behalf (their choice itself is answered by <see cref="TeammateChoiceSkip"/>).
+/// </summary>
+[HarmonyPatch(typeof(GameActionPlayerChoiceContext), nameof(GameActionPlayerChoiceContext.SignalPlayerChoiceEnded))]
+internal static class ResumeTeammateAfterChoice
+{
+    private static void Prefix(GameActionPlayerChoiceContext __instance)
+    {
+        try
+        {
+            GameAction action = __instance.Action;
+            if (!Team.Active || action.OwnerId == LocalContext.NetId || action.Id == null)
+                return;
+            StretcherSpireMod.Note($"resume teammate #{action.OwnerId}'s action after its choice: {action}");
+            RunManager.Instance.ActionQueueSynchronizer.RequestResumeActionAfterPlayerChoice(action);
+        }
+        catch (Exception e) { StretcherSpireMod.Note("teammate resume failed: " + e); }
     }
 }
 
