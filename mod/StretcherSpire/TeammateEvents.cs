@@ -118,6 +118,8 @@ internal static class TeammateEvents
     private static readonly MethodInfo ChooseFor = AccessTools.Method(typeof(EventSynchronizer), "ChooseOptionForEvent", new[] { typeof(Player), typeof(int) });
     private static readonly FieldInfo PendingField = AccessTools.Field(typeof(EventSynchronizer), "_pendingOptionTasks");
     private static readonly List<IDisposable> Selectors = new();
+    /// <summary>The room the selectors were pushed in (RoomEntered fires after the room's Enter, which begins the event).</summary>
+    private static object? _room;
     private const int MaxSteps = 8;
     private const double OptionTimeout = 15;
 
@@ -128,12 +130,20 @@ internal static class TeammateEvents
             PopSelectors();
             if (!Switches.Events || !Team.Active)
                 return;
+            _room = RunManager.Instance.DebugOnlyGetState()?.CurrentRoom;
             foreach (Player mate in Team.Teammates().ToList())
                 Selectors.Add(RunManager.Instance.CardSelectorStack.PushSelector(mate, new TeammateCardSelector(mate, "event card select")));
             if (!__instance.IsShared)
                 Callable.From(() => TaskHelper.RunSafely(Run(__instance))).CallDeferred();
         }
         catch (Exception e) { StretcherSpireMod.Note("teammate events failed: " + e); }
+    }
+
+    /// <summary>On entering a room: pops the event selectors unless this is still the event's room.</summary>
+    internal static void OnRoomEntered()
+    {
+        if (Selectors.Count > 0 && !ReferenceEquals(RunManager.Instance.DebugOnlyGetState()?.CurrentRoom, _room))
+            PopSelectors();
     }
 
     /// <summary>Pops the event selectors (Dispose pops only if still on top; nothing else is pushed in an event room).</summary>

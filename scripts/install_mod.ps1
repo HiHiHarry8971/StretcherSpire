@@ -29,7 +29,7 @@ foreach ($f in $files) {
 }
 # The Ironclad network (made by dev\export_onnx.py) and AlphaDefect's vocabulary, which the teammates' encoder needs.
 $catalog = Join-Path $root "upstream\AlphaDefect-Public\game-v0.114.0\engine\catalog"
-$data = @((Join-Path $root "out\onnx\ironclad.onnx"), (Join-Path $catalog "vocab.txt"), (Join-Path $catalog "aliases.txt"))
+$data = @((Join-Path $root "out\onnx\ironclad.onnx"), (Join-Path $catalog "vocab.txt"), (Join-Path $catalog "aliases.txt"), (Join-Path $catalog "no_downside_relics.txt"))
 foreach ($p in $data) {
     if (-not (Test-Path $p)) { throw "missing $p (ironclad.onnx: .venv\Scripts\python.exe dev\export_onnx.py; vocabulary: scripts\setup_windows.ps1)" }
     Copy-Item $p $target -Force

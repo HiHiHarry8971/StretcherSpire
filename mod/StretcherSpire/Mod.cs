@@ -66,7 +66,7 @@ public static class StretcherSpireMod
         RunManager.Instance.RunStarted += rs => Safe("RunStarted", () => Note("run started: " + Describe(rs.Players) + $", fakeMP={RunManager.Instance.IsSingleplayerOrFakeMultiplayer}"));
         RunManager.Instance.RoomEntered += () => Safe("RoomEntered", () =>
         {
-            TeammateEvents.PopSelectors();
+            TeammateEvents.OnRoomEntered();
             RunState? rs = RunManager.Instance.DebugOnlyGetState();
             Note("room entered; players: " + (rs == null ? "<no run>" : Describe(rs.Players)));
         });
