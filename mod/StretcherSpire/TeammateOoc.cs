@@ -84,7 +84,7 @@ internal static class TeammateCardRewards
             attempted.Add(cr);
             bool asked = false;
             // CardReward.OnSelect asks again after an alternative that keeps the screen open: the second answer is "skip"
-            TeammateAnswers.Set(mate, () => asked ? PlayerChoiceResult.FromIndex(null) : Decide(mate, set, cr, attempted, ref asked));
+            TeammateAnswers.Set(mate, () => asked ? null : Decide(mate, set, cr, attempted, ref asked));
             try { await Select(sync, set, cr, "card reward"); }
             finally { TeammateAnswers.Clear(mate); }
         }
@@ -131,7 +131,6 @@ internal static class TeammateCardRewards
 [HarmonyPatch(typeof(RestSiteSynchronizer), nameof(RestSiteSynchronizer.BeginRestSite))]
 internal static class TeammateRestChoice
 {
-    internal static readonly HashSet<Player> Busy = new();
     private static readonly MethodInfo ChooseOption = AccessTools.Method(typeof(RestSiteSynchronizer), "ChooseOption", new[] { typeof(Player), typeof(int) });
     private static readonly FieldInfo SitesField = AccessTools.Field(typeof(RestSiteSynchronizer), "_restSites");
 
@@ -175,18 +174,17 @@ internal static class TeammateRestChoice
         if (pick == null) return;
         _ = d.Choices[pick.Value].Run();
         string label = opts[chosen].OptionId;
-        Busy.Add(mate);
         try
         {
             bool ok;
-            using (RunManager.Instance.CardSelectorStack.PushSelector(mate, new TeammateUpgradeSelector(mate)))
+            // the selector answers Smith's card pick only; any other option's card choice stays a skip
+            using (opts[chosen] is SmithRestSiteOption ? RunManager.Instance.CardSelectorStack.PushSelector(mate, new TeammateUpgradeSelector(mate)) : null)
                 ok = await (Task<bool>)ChooseOption.Invoke(sync, new object[] { mate, chosen })!;
             StretcherSpireMod.Note($"#{mate.NetId} rest site: {label} → {(ok ? "done" : "not done")}, HP {mate.Creature.CurrentHp}/{mate.Creature.MaxHp}");
         }
         catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} rest site choice failed: " + (e.InnerException ?? e)); }
         finally
         {
-            Busy.Remove(mate);
             // one choice per rest site (as the headless engine does by default); the teammate leaves
             Traverse.Create(site).Field("options").Method("Clear").GetValue();
             tcs.TrySetResult();
@@ -235,7 +233,7 @@ internal static class NoDummyRelicVotes
 /// <summary>
 /// Treasure: once 老大's vote is in, each teammate votes with the network over the relics and "skip". 老大's relic stays
 /// in the teammate's frame but is not available to it (no contest with 老大 for now; the "手滑" rule is not done).
-/// Every teammate always casts a vote (skip on any failure), otherwise the vote would never complete.
+/// Every teammate always casts a vote (on a failure: the first relic that is not 老大's), otherwise the vote would never complete.
 /// </summary>
 [HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), nameof(TreasureRoomRelicSynchronizer.OnPicked))]
 internal static class TeammateRelicVotes
@@ -253,7 +251,7 @@ internal static class TeammateRelicVotes
             {
                 int? vote = null;
                 try { vote = Decide(mate, __instance.CurrentRelics, index); }
-                catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} treasure decision failed, skip: " + e); }
+                catch (Exception e) { vote = Fallback(__instance.CurrentRelics, index); StretcherSpireMod.Note($"#{mate.NetId} treasure decision failed, first relic not 老大's: " + e); }
                 try
                 {
                     __instance.OnPicked(mate, vote, roundIndex);
@@ -274,6 +272,15 @@ internal static class TeammateRelicVotes
         d.Add(ActionKind.SkipRelic, "跳过", () => { });
         OocChoices.AddPotions(d, mate, _ => () => { });
         int? pick = TeammatePolicy.Pick(mate, d, ch => ch.Kind == ActionKind.SkipRelic || (ch.Kind == ActionKind.PickRelic && !ReferenceEquals(ch.A, bossPick is { } b ? relics[b] : null)), "treasure");
-        return pick != null && d.Choices[pick.Value].Kind == ActionKind.PickRelic ? pick : null;
+        // no network answer: a skipper gets no consolation relic, so vote like the game's dummies did (but not 老大's relic)
+        if (pick == null) return Fallback(relics, bossPick);
+        return d.Choices[pick.Value].Kind == ActionKind.PickRelic ? pick : null;
+    }
+
+    private static int? Fallback(IReadOnlyList<RelicModel>? relics, int? bossPick)
+    {
+        if (relics == null) return null;
+        for (int i = 0; i < relics.Count; i++) if (i != bossPick) return i;
+        return null;
     }
 }

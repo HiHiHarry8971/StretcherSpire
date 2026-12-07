@@ -130,8 +130,8 @@ internal static class FollowActChange
 }
 
 /// <summary>
-/// Rest site: leaving waits for every player's rest site. When 老大 leaves, every teammate site that is still open and not
-/// busy with the teammate's own choice (<see cref="TeammateRestChoice"/>) is closed, so everyone can always leave.
+/// Rest site: leaving waits for every player's rest site. When 老大 leaves, every teammate site that is still open is closed,
+/// even mid-choice (<see cref="TeammateRestChoice"/>; the game tolerates that), so everyone can always leave.
 /// </summary>
 [HarmonyPatch(typeof(RestSiteSynchronizer), nameof(RestSiteSynchronizer.AfterAllRestSitesCompleted))]
 internal static class SkipTeammateRestSites
@@ -146,11 +146,9 @@ internal static class SkipTeammateRestSites
                 return;
             int local = Team.LocalSlot();
             var sites = (IList)SitesField.GetValue(__instance)!;
-            var players = RunManager.Instance.DebugOnlyGetState()!.Players;
             for (int i = 0; i < sites.Count; i++)
             {
-                // a teammate still carrying out its own choice (TeammateRestChoice) closes its site itself when done
-                if (i == local || (i < players.Count && TeammateRestChoice.Busy.Contains(players[i]))) continue;
+                if (i == local) continue;
                 Traverse site = Traverse.Create(sites[i]);
                 site.Field("options").Method("Clear").GetValue();
                 site.Field("completionTaskSource").GetValue<TaskCompletionSource>().TrySetResult();
