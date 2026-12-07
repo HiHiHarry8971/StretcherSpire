@@ -30,6 +30,10 @@ internal static class Switches
     internal static bool Smith = true;
     /// <summary>Teammates vote on treasure after 老大 with the network (off: the game's own random dummy votes, as in 0.0.6).</summary>
     internal static bool Treasure = true;
+    /// <summary>Teammates choose in events: their own options in non-shared events, card selections in any event (off: skip, 0.0.8).</summary>
+    internal static bool Events = true;
+    /// <summary>Teammates shop with the network (off: they buy nothing, 0.0.8).</summary>
+    internal static bool Shop = true;
 
     private static readonly Dictionary<string, Action<bool>> Setters = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -42,6 +46,8 @@ internal static class Switches
         ["rest_site"] = v => RestSite = v,
         ["smith"] = v => Smith = v,
         ["treasure"] = v => Treasure = v,
+        ["events"] = v => Events = v,
+        ["shop"] = v => Shop = v,
     };
 
     internal static void Load(string dir)
@@ -68,7 +74,7 @@ internal static class Switches
         StretcherSpireMod.Note("switches: " + string.Join(", ", new (string, bool)[]
         {
             ("teammates", Teammates), ("combat", Combat), ("combat_net", CombatNet), ("combat_potions", CombatPotions), ("rewards", Rewards),
-            ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure),
+            ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure), ("events", Events), ("shop", Shop),
         }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + (File.Exists(path) ? "" : " (no switches.txt)"));
     }
 }

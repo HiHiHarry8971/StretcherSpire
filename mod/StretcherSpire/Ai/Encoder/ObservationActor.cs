@@ -11,4 +11,9 @@ public sealed partial class Observation
     public static Player? Actor;
 
     public static Player ActorOf(RunState s) => Actor ?? s.Players[0];
+
+    /// <summary>The acting player's own copy of the current event (each player has one; null Actor: the local player's).</summary>
+    public static MegaCrit.Sts2.Core.Models.EventModel ActorEvent() => Actor == null
+        ? RunManager.Instance.EventSynchronizer.GetLocalEvent()
+        : RunManager.Instance.EventSynchronizer.GetEventForPlayer(Actor);
 }

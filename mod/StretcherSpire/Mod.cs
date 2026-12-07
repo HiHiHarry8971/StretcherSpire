@@ -32,7 +32,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.8) ----");
+            Note("---- loaded (spike 0.0.9) ----");
             Switches.Load(Path.GetDirectoryName(LogPath)!);
             // Patch class by class, so one failing patch does not stop the others.
             var harmony = new Harmony("StretcherSpire");
@@ -66,11 +66,13 @@ public static class StretcherSpireMod
         RunManager.Instance.RunStarted += rs => Safe("RunStarted", () => Note("run started: " + Describe(rs.Players) + $", fakeMP={RunManager.Instance.IsSingleplayerOrFakeMultiplayer}"));
         RunManager.Instance.RoomEntered += () => Safe("RoomEntered", () =>
         {
+            TeammateEvents.PopSelectors();
             RunState? rs = RunManager.Instance.DebugOnlyGetState();
             Note("room entered; players: " + (rs == null ? "<no run>" : Describe(rs.Players)));
         });
         CombatManager.Instance.CombatSetUp += cs => Safe("CombatSetUp", () =>
         {
+            TeammateEvents.PopSelectors();
             DeadBossTurnPass.OnCombatOver();
             Note($"combat set up: {Describe(cs.Players)}; enemies: " + string.Join(", ", cs.Enemies.Select(e => $"{e.Name} {e.CurrentHp}/{e.MaxHp}")));
         });

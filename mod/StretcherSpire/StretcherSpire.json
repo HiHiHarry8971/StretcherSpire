@@ -3,7 +3,7 @@
   "name": "担架尖塔 Stretcher Spire (spike)",
   "author": "Stretcher Spire contributors",
   "description": "Spike build: standard single-player runs start with 2 extra teammates (fake multiplayer). Ironclad teammates play combat with AlphaDefect's Ironclad network; they follow the player's votes outside combat.",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "has_pck": false,
   "has_dll": true,
   "dependencies": [],

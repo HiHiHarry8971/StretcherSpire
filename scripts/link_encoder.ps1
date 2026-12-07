@@ -55,6 +55,7 @@ function Patch([string]$glob, [string]$old, [string]$new, [int]$count) {
 # 1. the acting player: Observation.Actor (StretcherSpire's ObservationActor.cs), Players[0] when unset
 Patch "Engine\Observation.cs" "var me = s.Players[0];" "var me = Observation.ActorOf(s);" 1
 Patch "Engine\Obs\*.cs" "RunSession.State.Players[0]" "Observation.ActorOf(RunSession.State)" 7
+Patch "Engine\Obs\*.cs" "RunManager.Instance.EventSynchronizer.GetLocalEvent()" "Observation.ActorEvent()" 5
 
 if ($WholeEngine) {
     # 2. the headless engine builds its combat candidates with the mod's shared builder (same order, same objects)
@@ -155,6 +156,53 @@ if ($WholeEngine) {
                 new DiscardPotionGameAction(Me, slot, CombatManager.Instance.IsInProgress)));
 '@
     Patch "Engine\RunSession.cs" ($oldRewards -replace "`r`n", "`n") ($newRewards -replace "`r`n", "`n") 1
+
+    $oldSelect = @'
+        var d = new Decision(DecisionKind.CardSelect) { Context = $"选 {min}..{max} 张，已选 {_selected.Count}", Selected = _selected.Count };
+        // 升级类选牌（牌组里选牌升级、战斗中从手牌选牌升级等）：候选的对象 B 是这张牌升级后的样子（观测格式版本 9，同游戏界面的升级预览）
+        bool upgradeAny = pc.Info?.Method is { } meth && meth.Contains("ForUpgrade");
+        for (int i = 0; i < pc.Options.Count; i++)
+        {
+            if (_selected.Contains(i)) continue;
+            int k = i;
+            d.Add(ActionKind.SelectCard, "选 " + pc.Options[i].Id.Entry, () =>
+            {
+                _selected.Add(k);
+                if (_selected.Count >= max) pc.Resolve(_selected.ToList());
+            }, a: pc.Options[i], b: upgradeAny ? Observation.UpgradedCopy(pc.Options[i]) : null);
+        }
+        if (_selected.Count >= min) d.Add(ActionKind.ConfirmSelection, "确认", () => pc.Resolve(_selected.ToList()));
+        // 关闭按钮（如锻造、删牌界面）：返回空集，调用方按“没选”处理
+        if (cancel) d.Add(ActionKind.Leave, "取消", () => { _cancelRoom = State.CurrentRoom; pc.Resolve(Array.Empty<int>()); });
+'@
+    $newSelect = @'
+        var d = StretcherSpire.Ai.OocChoices.CardSelect(pc, min, max, _selected, cancel, k => () =>
+        {
+            _selected.Add(k);
+            if (_selected.Count >= max) pc.Resolve(_selected.ToList());
+        }, () => pc.Resolve(_selected.ToList()), () => { _cancelRoom = State.CurrentRoom; pc.Resolve(Array.Empty<int>()); });
+'@
+    Patch "Engine\RunSession.cs" ($oldSelect -replace "`r`n", "`n") ($newSelect -replace "`r`n", "`n") 1
+
+    $oldEvent = @'
+        var d = new Decision(DecisionKind.Event) { Context = ev.Id.Entry };
+        var opts = ev.CurrentOptions;
+        for (int i = 0; i < opts.Count; i++)
+        {
+            if (opts[i].IsLocked || ExcludedEventOptions.Contains(opts[i].TextKey)) continue;
+            int k = i;
+            var opt = opts[i];
+            // NEventRoom.OptionButtonClicked：“继续”类选项直接调用 Chosen，不经过同步器
+            var tip = HoverObject(opt);
+            if (opt.IsProceed) d.Add(ActionKind.EventOption, opt.TextKey, () => opt.Chosen(), a: opt, b: tip);
+            else d.Add(ActionKind.EventOption, opt.TextKey, () => RunManager.Instance.EventSynchronizer.ChooseLocalOption(k), a: opt, b: tip);
+        }
+'@
+    $newEvent = @'
+        var d = StretcherSpire.Ai.OocChoices.Event(ev, (k, opt) => opt.IsProceed ? () => opt.Chosen()
+            : () => { RunManager.Instance.EventSynchronizer.ChooseLocalOption(k); return Task.CompletedTask; });
+'@
+    Patch "Engine\RunSession.cs" ($oldEvent -replace "`r`n", "`n") ($newEvent -replace "`r`n", "`n") 1
 
     foreach ($f in "ObservationActor.cs", "CombatChoices.cs", "OocChoices.cs") {
         Copy-Item (Join-Path $PSScriptRoot "..\mod\StretcherSpire\Ai\Encoder\$f") (Join-Path $Dest "Engine\$f")

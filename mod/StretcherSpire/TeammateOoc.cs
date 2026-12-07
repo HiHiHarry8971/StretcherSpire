@@ -233,7 +233,7 @@ internal static class TeammateCardRewards
 /// <summary>
 /// Rest site: a moment after the rest site begins, each teammate chooses one of its own options with the network
 /// (heal, smith...), the way a remote player's choice arrives (RestSiteSynchronizer.ChooseOption). Smith's card pick goes
-/// through <see cref="TeammateUpgradeSelector"/>. The teammate then leaves its rest site. If anything fails, or 老大
+/// through <see cref="TeammateCardSelector"/>. The teammate then leaves its rest site. If anything fails, or 老大
 /// leaves first, <see cref="SkipTeammateRestSites"/> closes the teammate's site as before, so everyone can leave.
 /// </summary>
 [HarmonyPatch(typeof(RestSiteSynchronizer), nameof(RestSiteSynchronizer.BeginRestSite))]
@@ -289,7 +289,7 @@ internal static class TeammateRestChoice
             string result;
             // the selector answers Smith's card pick only; any other option's card choice stays a skip. It is popped
             // when the choice ends or times out, so it never outlives this teammate's choice.
-            using (opts[chosen] is SmithRestSiteOption ? RunManager.Instance.CardSelectorStack.PushSelector(mate, new TeammateUpgradeSelector(mate)) : null)
+            using (opts[chosen] is SmithRestSiteOption ? RunManager.Instance.CardSelectorStack.PushSelector(mate, new TeammateCardSelector(mate, "smith")) : null)
             {
                 var t = (Task<bool>)ChooseOption.Invoke(sync, new object[] { mate, chosen })!;
                 result = !await Team.Within(t, ChoiceTimeout) ? $"no result after {ChoiceTimeout} s, given up" : await t ? "done" : "not done";
@@ -304,37 +304,6 @@ internal static class TeammateRestChoice
             tcs.TrySetResult();
         }
     }
-}
-
-/// <summary>
-/// A teammate's Smith: which card to upgrade, by the network, as AlphaDefect's headless engine asks it (a card choice
-/// "选 X" per upgradable card, at least one, no cancel; one card only is taken without asking). Null pick: none.
-/// </summary>
-internal sealed class TeammateUpgradeSelector(Player mate) : ICardSelector
-{
-    public Task<IEnumerable<CardModel>> GetSelectedCards(IEnumerable<CardModel> options, int minSelect, int maxSelect)
-    {
-        var list = options.ToList();
-        int max = Math.Min(maxSelect, list.Count);
-        int min = Math.Max(Math.Min(minSelect, max), max > 0 ? 1 : 0);
-        if (max == 0)
-            return Task.FromResult<IEnumerable<CardModel>>(Array.Empty<CardModel>());
-        if (min == max && max == list.Count)
-            return Task.FromResult<IEnumerable<CardModel>>(list);
-        var prompt = CardSelectorPrefs.UpgradeSelectionPrompt;
-        var pc = new PendingCardChoice(list, minSelect, maxSelect, true, new SelectInfo(prompt.LocTable, prompt.LocEntryKey, "FromDeckForUpgrade", null));
-        var d = new Decision(DecisionKind.CardSelect) { Context = $"选 {min}..{max} 张，已选 0", Selected = 0 };
-        for (int i = 0; i < list.Count; i++)
-            d.Add(ActionKind.SelectCard, "选 " + list[i].Id.Entry, () => { }, a: list[i], b: Sts2Headless.Observation.UpgradedCopy(list[i]));
-        TeammatePolicy.Session.Selecting = pc;
-        TeammatePolicy.Session.SelectedIndices = Array.Empty<int>();
-        int? pick;
-        try { pick = TeammatePolicy.Pick(mate, d, _ => true, "smith"); }
-        finally { TeammatePolicy.Session.Selecting = null; }
-        return Task.FromResult<IEnumerable<CardModel>>(pick == null ? Array.Empty<CardModel>() : new[] { list[pick.Value] });
-    }
-
-    public CardRewardSelection GetSelectedCardReward(IReadOnlyList<CardCreationResult> options, IReadOnlyList<CardRewardAlternative> alternatives) => default;
 }
 
 /// <summary>

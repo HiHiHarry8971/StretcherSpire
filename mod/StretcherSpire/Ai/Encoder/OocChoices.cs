@@ -6,6 +6,8 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Events;
+using System.Threading.Tasks;
 using Sts2Headless;
 
 namespace StretcherSpire.Ai;
@@ -95,6 +97,54 @@ public static class OocChoices
         MegaCrit.Sts2.Core.Rewards.CardReward => "卡牌奖励",
         _ => r.GetType().Name,
     };
+
+    /// <summary>
+    /// A card selection (upstream RunSession.CardSelectDecision after its min/max/cancel rules): "选 X" per card not yet
+    /// selected (an upgrade selection shows each card upgraded), "确认" once enough are selected, "取消" when allowed.
+    /// </summary>
+    public static Decision CardSelect(PendingCardChoice pc, int min, int max, IReadOnlyCollection<int> selected, bool cancel,
+        Func<int, Action> select, Action confirm, Action cancelAct)
+    {
+        var d = new Decision(DecisionKind.CardSelect) { Context = $"选 {min}..{max} 张，已选 {selected.Count}", Selected = selected.Count };
+        bool upgradeAny = pc.Info?.Method is { } meth && meth.Contains("ForUpgrade");
+        for (int i = 0; i < pc.Options.Count; i++)
+        {
+            if (selected.Contains(i)) continue;
+            d.Add(ActionKind.SelectCard, "选 " + pc.Options[i].Id.Entry, select(i), a: pc.Options[i], b: upgradeAny ? Sts2Headless.Observation.UpgradedCopy(pc.Options[i]) : null);
+        }
+        if (selected.Count >= min) d.Add(ActionKind.ConfirmSelection, "确认", confirm);
+        if (cancel) d.Add(ActionKind.Leave, "取消", cancelAct);
+        return d;
+    }
+
+    /// <summary>Event options never offered (upstream RunSession.ExcludedEventOptions): TRIAL's DOUBLE_DOWN only abandons the run.</summary>
+    public static readonly HashSet<string> ExcludedEventOptions = new() { "TRIAL.pages.REJECT.options.DOUBLE_DOWN" };
+
+    /// <summary>An event page (upstream RunSession.EventDecision): one candidate per unlocked option, B = its hover-tip object.</summary>
+    public static Decision Event(EventModel ev, Func<int, EventOption, Func<Task>> choose)
+    {
+        var d = new Decision(DecisionKind.Event) { Context = ev.Id.Entry };
+        var opts = ev.CurrentOptions;
+        for (int i = 0; i < opts.Count; i++)
+        {
+            if (opts[i].IsLocked || ExcludedEventOptions.Contains(opts[i].TextKey)) continue;
+            d.Add(ActionKind.EventOption, opts[i].TextKey, choose(i, opts[i]), a: opts[i], b: HoverObject(opts[i]));
+        }
+        return d;
+    }
+
+    /// <summary>Upstream RunSession.HoverObject, unchanged: the first card, relic or potion in an option's hover tips (not its own relic).</summary>
+    public static object? HoverObject(EventOption opt)
+    {
+        if (opt.HoverTips == null) return null;
+        foreach (var t in opt.HoverTips)
+        {
+            object? m = t is MegaCrit.Sts2.Core.HoverTips.CardHoverTip ct ? ct.Card
+                : t is MegaCrit.Sts2.Core.HoverTips.HoverTip ht ? ht.CanonicalModel : null;
+            if (m is CardModel or PotionModel || (m is RelicModel r && r.Id != opt.Relic?.Id)) return m;
+        }
+        return null;
+    }
 
     /// <summary>Potions usable outside combat, as candidates "用 X" (upstream AddPotionActions).</summary>
     public static void AddPotions(Decision d, Player me, Func<PotionModel, Action> use)
