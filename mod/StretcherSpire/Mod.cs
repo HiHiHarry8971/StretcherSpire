@@ -32,7 +32,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.2) ----");
+            Note("---- loaded (spike 0.0.3) ----");
             // Patch class by class, so one failing patch does not stop the others.
             var harmony = new Harmony("StretcherSpire");
             foreach (Type t in typeof(StretcherSpireMod).Assembly.GetTypes())
@@ -68,14 +68,23 @@ public static class StretcherSpireMod
             Note("room entered; players: " + (rs == null ? "<no run>" : Describe(rs.Players)));
         });
         CombatManager.Instance.CombatSetUp += cs => Safe("CombatSetUp", () =>
-            Note($"combat set up: {Describe(cs.Players)}; enemies: " + string.Join(", ", cs.Enemies.Select(e => $"{e.Name} {e.CurrentHp}/{e.MaxHp}"))));
+        {
+            DeadBossTurnPass.OnCombatOver();
+            Note($"combat set up: {Describe(cs.Players)}; enemies: " + string.Join(", ", cs.Enemies.Select(e => $"{e.Name} {e.CurrentHp}/{e.MaxHp}")));
+        });
         CombatManager.Instance.TurnStarted += cs => Safe("TurnStarted", () =>
         {
             Note($"turn started: round {cs.RoundNumber}, side {cs.CurrentSide}; {Describe(cs.Players)}");
             DeadBossTurnPass.OnTurnStarted(cs);
         });
+        CombatManager.Instance.AboutToSwitchToEnemyTurn += _ => Safe("AboutToSwitchToEnemyTurn", DeadBossTurnPass.OnTurnOver);
+        CombatManager.Instance.TurnEnded += _ => Safe("TurnEnded", DeadBossTurnPass.OnTurnOver);
         CombatManager.Instance.CombatWon += _ => Safe("CombatWon", () => Note("combat WON"));
-        CombatManager.Instance.CombatEnded += _ => Safe("CombatEnded", () => Note("combat ended"));
+        CombatManager.Instance.CombatEnded += _ => Safe("CombatEnded", () =>
+        {
+            DeadBossTurnPass.OnCombatOver();
+            Note("combat ended");
+        });
     }
 
     private static void Safe(string where, Action a)

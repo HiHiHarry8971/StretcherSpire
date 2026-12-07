@@ -221,14 +221,82 @@ internal static class SkipAsCards
 { private static bool Prefix(PlayerChoiceResult __instance, ref IEnumerable<CardModel> __result) { if (!TeammateChoiceSkip.IsSkip(__instance)) return true; __result = Array.Empty<CardModel>(); return false; } }
 
 /// <summary>
-/// If 老大 dies while idle teammates are still standing, nobody can end the turn and the fight locks up.
-/// Until teammates can act, end the turn for them so the fight plays out.
+/// Fake multiplayer treats "one player ready to end the turn" as "everyone ready". At the start of a player turn the
+/// game marks every dead player ready, so a dead player alone ends the turn there, before the living players' turn is
+/// set up and before the action executor is unpaused; the end of the turn then waits for an unpause that never comes
+/// (the freeze seen after <c>die</c>). Here a dead player's "ready" does not count; at least one living player has to
+/// end the turn (or everyone has).
+/// </summary>
+[HarmonyPatch]
+internal static class LivingPlayerEndsTurn
+{
+    private static MethodBase TargetMethod() => AccessTools.Method(typeof(CombatManager), "AllPlayersReadyToEndTurn",
+        new[] { AccessTools.TypeByName("MegaCrit.Sts2.Core.Combat.CombatTurnState") });
+
+    private static void Postfix(object turnState, ref bool __result)
+    {
+        if (!__result || !Team.Active)
+            return;
+        try
+        {
+            var t = Traverse.Create(turnState);
+            CombatState cs = t.Property("State").GetValue<CombatState>();
+            List<Player> ready = t.Property("PlayersReadyToEndTurn").GetValue<HashSet<Player>>().ToList();
+            if (cs.CurrentSide != CombatSide.Player)
+                return;
+            if (ready.Count < cs.Players.Count && !ready.Any(p => !p.Creature.IsDead))
+                __result = false;
+        }
+        catch (Exception e) { StretcherSpireMod.Note("ready check failed: " + e.GetType().Name + ": " + e.Message); }
+    }
+}
+
+/// <summary>
+/// If 老大 is down while teammates still stand, nobody can press End Turn. Until teammates can act, a living
+/// teammate ends each player turn so the fight plays out: at the start of the turn, or right away when 老大 falls
+/// during the play phase.
 /// </summary>
 internal static class DeadBossTurnPass
 {
+    /// <summary>True between the start of a player turn (after set-up) and the end of that turn.</summary>
+    private static bool _playPhase;
+    private static CombatState? _state;
+
     internal static void OnTurnStarted(CombatState cs)
     {
-        if (!Team.Active || cs.CurrentSide != CombatSide.Player)
+        _state = cs;
+        _playPhase = cs.CurrentSide == CombatSide.Player;
+        if (_playPhase)
+            PassIfBossDown(cs, "turn start");
+    }
+
+    internal static void OnTurnOver()
+    {
+        _playPhase = false;
+    }
+
+    internal static void OnCombatOver()
+    {
+        _playPhase = false;
+        _state = null;
+    }
+
+    internal static void OnPlayerDied(Player player)
+    {
+        if (!LocalContext.IsMe(player))
+        {
+            StretcherSpireMod.Note($"teammate #{player.NetId} ({player.Character.Id.Entry}) is down");
+            return;
+        }
+        StretcherSpireMod.Note("老大 is down" + (_playPhase ? " during the play phase" : ""));
+        CombatState? cs = _state;
+        if (_playPhase && cs != null && cs.Players.Contains(player))
+            PassIfBossDown(cs, "老大 fell");
+    }
+
+    private static void PassIfBossDown(CombatState cs, string why)
+    {
+        if (!Team.Active)
             return;
         Player? me = cs.Players.FirstOrDefault(LocalContext.IsMe);
         if (me == null || !me.Creature.IsDead)
@@ -236,11 +304,41 @@ internal static class DeadBossTurnPass
         Player? mate = cs.Players.FirstOrDefault(p => !LocalContext.IsMe(p) && !p.Creature.IsDead);
         if (mate == null)
             return;
-        StretcherSpireMod.Note($"老大 is down; teammate #{mate.NetId} ends the turn");
         Callable.From(() =>
         {
-            try { PlayerCmd.EndTurn(mate, canBackOut: false); }
+            try
+            {
+                if (!_playPhase || !CombatManager.Instance.IsInProgress)
+                    return;
+                StretcherSpireMod.Note($"{why}: teammate #{mate.NetId} ends the turn for the fallen 老大");
+                PlayerCmd.EndTurn(mate, canBackOut: false);
+            }
             catch (Exception e) { StretcherSpireMod.Note("turn pass failed: " + e); }
         }).CallDeferred();
+    }
+}
+
+[HarmonyPatch(typeof(CombatManager), nameof(CombatManager.HandlePlayerDeath))]
+internal static class NoticePlayerDeath
+{
+    private static void Prefix(Player player)
+    {
+        try { if (Team.Active) DeadBossTurnPass.OnPlayerDied(player); }
+        catch (Exception e) { StretcherSpireMod.Note("death notice failed: " + e); }
+    }
+}
+
+/// <summary>Diagnostics for shared events: which event began, and every option 老大 picks.</summary>
+[HarmonyPatch(typeof(EventSynchronizer), nameof(EventSynchronizer.BeginEvent))]
+internal static class LogEventBegin
+{
+    private static void Postfix(EventSynchronizer __instance, EventModel canonicalEvent)
+    {
+        try
+        {
+            if (Team.Active)
+                StretcherSpireMod.Note($"event begins: {canonicalEvent.Id.Entry}, shared={__instance.IsShared}");
+        }
+        catch (Exception e) { StretcherSpireMod.Note("event log failed: " + e.GetType().Name); }
     }
 }
