@@ -349,6 +349,8 @@ internal static class DeadBossTurnPass
         finally { _driving = false; }
         if (StillOn(gen))
             PassIfBossDown(cs, "teammates done", gen);
+        else
+            StretcherSpireMod.Note($"teammates done, turn already over (gen {gen}/{_turnGen}, playPhase={_playPhase}, inProgress={CombatManager.Instance.IsInProgress})");
     }
 
     private static bool BossEndedTurn(CombatState cs)
@@ -389,13 +391,19 @@ internal static class DeadBossTurnPass
             return;
         Player? mate = cs.Players.FirstOrDefault(p => !LocalContext.IsMe(p) && !p.Creature.IsDead);
         if (mate == null)
+        {
+            StretcherSpireMod.Note($"{why}: no living teammate to end the turn");
             return;
+        }
         Callable.From(() =>
         {
             try
             {
                 if (!StillOn(gen))
+                {
+                    StretcherSpireMod.Note($"{why}: turn pass skipped (gen {gen}/{_turnGen}, playPhase={_playPhase}, inProgress={CombatManager.Instance.IsInProgress})");
                     return;
+                }
                 StretcherSpireMod.Note($"{why}: teammate #{mate.NetId} ends the turn for the fallen 老大");
                 PlayerCmd.EndTurn(mate, canBackOut: false);
             }
