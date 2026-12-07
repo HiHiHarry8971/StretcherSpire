@@ -88,7 +88,51 @@ if ($WholeEngine) {
         }
 '@
     Patch "Engine\RunSession.cs" ($oldLoop -replace "`r`n", "`n") ($newLoop -replace "`r`n", "`n") 1
-    foreach ($f in "ObservationActor.cs", "CombatChoices.cs") {
+
+    # 2b. out-of-combat candidates from the mod's shared builder (Ai/Encoder/OocChoices.cs): card reward, rest site, potions
+    $oldReward = @'
+        var d = new Decision(DecisionKind.CardReward);
+        // 版本 18（决策记录 210）：同一组里其余没领的奖励照样在观测里：别的卡牌奖励（选项记录与它的牌，分组区域）、药水、遗物、金币
+        if (RewardsFlow.ActiveSet is { } set)
+            foreach (var r in RewardsFlow.Unclaimed(set, RewardsFlow.ActiveAttempted, RewardsFlow.ActiveChoice))
+            {
+                d.Shown.Add((r, Zone.Offer, 0));
+                if (r is CardReward other) ShowRewardCards(d, set, other);
+            }
+        for (int i = 0; i < cr.Cards.Count; i++) { int k = i; d.Add(ActionKind.PickCardReward, "拿 " + cr.Cards[i].Card.Id.Entry, () => cr.Resolve(k), a: cr.Cards[i].Card); }
+        for (int i = 0; i < cr.Alternatives.Count; i++)
+        {
+            int k = cr.Cards.Count + i;
+            d.Add(ActionKind.CardRewardAlt, cr.Alternatives[i].OptionId, () => cr.Resolve(k), key: Vocab.Alt(cr.Alternatives[i].OptionId));
+        }
+'@
+    $newReward = @'
+        var d = StretcherSpire.Ai.OocChoices.CardReward(cr.Cards.Select(c => c.Card).ToList(), cr.Alternatives.Select(a => a.OptionId).ToList(), k => () => cr.Resolve(k));
+'@
+    Patch "Engine\RunSession.cs" ($oldReward -replace "`r`n", "`n") ($newReward -replace "`r`n", "`n") 1
+    Patch "Engine\RunSession.cs" "        var z = Observation.RewardZone(set, cr);`n        foreach (var c in cr.Cards) d.Shown.Add((c, z, 0));" "        StretcherSpire.Ai.OocChoices.ShowRewardCards(d, set, cr);" 1
+    $oldRest = @'
+        bool canSmith = opts.Any(o => o is SmithRestSiteOption && o.IsEnabled && !_failed.Contains(o));
+        for (int i = 0; i < opts.Count; i++)
+        {
+            if (!opts[i].IsEnabled || _failed.Contains(opts[i])) continue;
+            if (opts[i] is HealRestSiteOption && canSmith && RestHealInfo(Me) is { actual: 0, extra: 0 }) continue;
+            int k = i;
+'@
+    $newRest = @'
+        foreach (int i in StretcherSpire.Ai.OocChoices.RestOptions(Me, opts, o => _failed.Contains(o)))
+        {
+            int k = i;
+'@
+    Patch "Engine\RunSession.cs" ($oldRest -replace "`r`n", "`n") ($newRest -replace "`r`n", "`n") 1
+    $oldPotions = @'
+        foreach (var p in UsablePotions(inCombat: false))
+            if (p.IsValidTarget(Me.Creature) || p.IsValidTarget(null))
+                d.Add(ActionKind.UsePotion, "用 " + p.Id.Entry, () => p.EnqueueManualUse(null), a: p);
+'@
+    Patch "Engine\RunSession.cs" ($oldPotions -replace "`r`n", "`n") "        StretcherSpire.Ai.OocChoices.AddPotions(d, Me, p => () => p.EnqueueManualUse(null));`n" 1
+
+    foreach ($f in "ObservationActor.cs", "CombatChoices.cs", "OocChoices.cs") {
         Copy-Item (Join-Path $PSScriptRoot "..\mod\StretcherSpire\Ai\Encoder\$f") (Join-Path $Dest "Engine\$f")
     }
 
