@@ -1,0 +1,19 @@
+# Local toolchains and environments
+.tools/
+.venv/
+
+# Game files copied from your own install, and anything decompiled from them.
+# Never commit these: they belong to Mega Crit.
+.local/
+
+# Upstream AlphaDefect checkout (fetched by scripts/setup_windows.ps1) and network weights
+upstream/
+*.pt
+
+# Evaluation output
+out/
+
+__pycache__/
+*.pyc
+bin/
+obj/

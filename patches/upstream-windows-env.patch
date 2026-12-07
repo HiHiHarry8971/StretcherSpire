@@ -1,0 +1,68 @@
+--- a/game-v0.114.0/python/sts2env/env.py
++++ b/game-v0.114.0/python/sts2env/env.py
+@@ -13,7 +13,7 @@
+ 
+ REPO = Path(__file__).resolve().parents[2]
+ DEFAULT_DLL = REPO / "engine" / "Sts2Headless" / "bin" / "Release" / "net9.0" / "Sts2Headless.dll"
+-DOTNET = Path.home() / ".dotnet" / "dotnet"
++DOTNET = Path(os.environ["STS2_DOTNET"]) if os.environ.get("STS2_DOTNET") else Path.home() / ".dotnet" / "dotnet"  # StretcherSpire: Windows override
+ # Rust 引擎（rust-engine/，`sts2-serve frames` 与 C# 的 serve 同协议）；租用机上放 musl 静态版，用 STS2_RUST_BIN 指定
+ RUST_BIN = Path(os.environ.get("STS2_RUST_BIN", REPO / "rust-engine" / "target" / "release" / "sts2-serve"))
+ ENGINES = ("csharp", "rust")
+@@ -215,6 +215,8 @@
+                 self._pending.discard(i)
+             if out:
+                 return out
++        if os.name == "nt":
++            return self._recv_ready_nt(timeout)
+         if self._sel is None:
+             self._sel = selectors.DefaultSelector()
+             for i, e in enumerate(self.envs):
+@@ -232,6 +234,47 @@
+                     out.append((i, e))
+         return out
+ 
++    # StretcherSpire: Windows cannot select() on pipes, so each pending engine gets a reader thread
++    # that blocks on recv() and posts the result to a queue.
++    def _recv_ready_nt(self, timeout: float | None) -> list[tuple[int, Obs | EngineError]]:
++        import queue
++        import threading
++        if not hasattr(self, "_q"):
++            self._q: queue.Queue = queue.Queue()
++            self._reading: set[int] = set()
++
++        def reader(i: int, proc: _Process) -> None:
++            try:
++                res: Obs | EngineError = parse(proc.recv())
++            except EngineError as e:
++                res = e
++            except Exception as e:  # pipe closed or parse failure
++                res = EngineError(f"{type(e).__name__}: {e}")
++            self._q.put((i, proc, res))
++
++        for i in self._pending - self._reading:
++            self._reading.add(i)
++            threading.Thread(target=reader, args=(i, self.envs[i]._proc), daemon=True).start()
++        try:
++            items = [self._q.get(timeout=timeout)]
++        except queue.Empty:
++            return []
++        while True:
++            try:
++                items.append(self._q.get_nowait())
++            except queue.Empty:
++                break
++        out = []
++        for i, proc, res in items:
++            self._reading.discard(i)
++            if proc is not self.envs[i]._proc or i not in self._pending:
++                continue  # stale result from a replaced process
++            self._pending.discard(i)
++            if isinstance(res, EngineError) and proc.p.poll() is not None:
++                self.envs[i] = Sts2Env(*self._args)
++            out.append((i, res))
++        return out
++
+     def _respawn(self, i: int) -> None:
+         self._sel.unregister(self.envs[i]._proc.p.stdout)
+         self.envs[i] = Sts2Env(*self._args)
