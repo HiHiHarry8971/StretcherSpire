@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Checks the C# port of the network input (mod/StretcherSpire/Ai) against golden frames, without the game:
+      run the built exe with: out/golden/ironclad.bin out/onnx/ironclad.onnx
+    (dev/golden_frames.py records the frames, dev/dump_golden.py flattens them, dev/export_onnx.py exports the model.)
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\mod\StretcherSpire\Ai\PolicyInput.cs" Link="Ai\PolicyInput.cs" />
+    <Compile Include="..\..\mod\StretcherSpire\Ai\PolicyNet.cs" Link="Ai\PolicyNet.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.0" />
+  </ItemGroup>
+
+</Project>
