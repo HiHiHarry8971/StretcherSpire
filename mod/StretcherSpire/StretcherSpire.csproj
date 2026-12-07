@@ -8,6 +8,9 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+    <!-- AlphaDefect's encoder (linked below) is written with implicit usings -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>StretcherSpire</AssemblyName>
     <RootNamespace>StretcherSpire</RootNamespace>
     <Version>0.0.1</Version>
@@ -32,6 +35,20 @@
     <EmbeddedResource Include="assets\probe.onnx" LogicalName="StretcherSpire.probe.onnx" />
     <None Include="StretcherSpire.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!--
+    AlphaDefect's observation encoder (MIT), linked from the upstream checkout (scripts/setup_windows.ps1 fetches it) and
+    patched by scripts/link_encoder.ps1 into obj/; nothing of it is committed here.
+  -->
+  <PropertyGroup>
+    <EncoderDir>$(MSBuildProjectDirectory)\obj\encoder</EncoderDir>
+  </PropertyGroup>
+  <Target Name="LinkEncoder" BeforeTargets="BeforeBuild">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\link_encoder.ps1&quot; -Dest &quot;$(EncoderDir)&quot;" />
+    <ItemGroup>
+      <Compile Include="$(EncoderDir)\**\*.cs" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(Sts2DataDir)\sts2.dll')" Text="sts2.dll not found. Pass -p:Sts2GameDir=&quot;&lt;your Slay the Spire 2 folder&gt;&quot;." />
