@@ -10,6 +10,9 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -253,32 +256,42 @@ internal static class LivingPlayerEndsTurn
 }
 
 /// <summary>
-/// If 老大 is down while teammates still stand, nobody can press End Turn. Until teammates can act, a living
-/// teammate ends each player turn so the fight plays out: at the start of the turn, or right away when 老大 falls
-/// during the play phase.
+/// Teammates' combat turn (spike: dumb rules, no network yet). At the start of each player turn every living
+/// teammate plays cards from its hand, one at a time, through the same action queue the UI uses. Teammates never
+/// press End Turn while 老大 stands, because in fake multiplayer one player's End Turn ends everyone's turn. If 老大 is
+/// down, a living teammate ends the turn once the teammates are done, or right away when 老大 falls after they are.
 /// </summary>
 internal static class DeadBossTurnPass
 {
+    private const int MaxPlaysPerTurn = 12;
+    private const float SecondsBetweenCards = 0.35f;
+
     /// <summary>True between the start of a player turn (after set-up) and the end of that turn.</summary>
     private static bool _playPhase;
+    /// <summary>Counts turn starts and ends, so a drive that outlives its turn stops.</summary>
+    private static int _turnGen;
+    private static bool _driving;
     private static CombatState? _state;
 
     internal static void OnTurnStarted(CombatState cs)
     {
         _state = cs;
+        _turnGen++;
         _playPhase = cs.CurrentSide == CombatSide.Player;
-        if (_playPhase)
-            PassIfBossDown(cs, "turn start");
+        if (_playPhase && Team.Active)
+            Callable.From(() => TaskHelper.RunSafely(Drive(cs, _turnGen))).CallDeferred();
     }
 
     internal static void OnTurnOver()
     {
         _playPhase = false;
+        _turnGen++;
     }
 
     internal static void OnCombatOver()
     {
         _playPhase = false;
+        _turnGen++;
         _state = null;
     }
 
@@ -291,11 +304,79 @@ internal static class DeadBossTurnPass
         }
         StretcherSpireMod.Note("老大 is down" + (_playPhase ? " during the play phase" : ""));
         CombatState? cs = _state;
-        if (_playPhase && cs != null && cs.Players.Contains(player))
-            PassIfBossDown(cs, "老大 fell");
+        if (_playPhase && !_driving && cs != null && cs.Players.Contains(player))
+            PassIfBossDown(cs, "老大 fell", _turnGen);
     }
 
-    private static void PassIfBossDown(CombatState cs, string why)
+    private static bool StillOn(int gen) => gen == _turnGen && _playPhase && CombatManager.Instance.IsInProgress;
+
+    private static async Task Drive(CombatState cs, int gen)
+    {
+        _driving = true;
+        try
+        {
+            await Cmd.Wait(0.6f);
+            foreach (Player mate in cs.Players.Where(p => !LocalContext.IsMe(p)).ToList())
+            {
+                if (!StillOn(gen) || BossEndedTurn(cs))
+                    break;
+                if (mate.Creature.IsDead)
+                    continue;
+                int played = 0;
+                while (played < MaxPlaysPerTurn && StillOn(gen) && !BossEndedTurn(cs) && !mate.Creature.IsDead)
+                {
+                    (CardModel card, Creature? target)? pick = PickCard(cs, mate);
+                    if (pick == null)
+                        break;
+                    var (card, target) = pick.Value;
+                    StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} plays {card.Id.Entry}" + (target == null ? "" : $" → {target.Name}"));
+                    var action = new PlayCardAction(card, target);
+                    RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
+                    await Task.WhenAny(action.CompletionTask, Cmd.Wait(8f, ignoreCombatEnd: true));
+                    if (!action.CompletionTask.IsCompleted)
+                        StretcherSpireMod.Note($"#{mate.NetId}: card {card.Id.Entry} did not finish in 8 s, moving on");
+                    played++;
+                    await Cmd.Wait(SecondsBetweenCards);
+                }
+                StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} done: {played} card(s)");
+            }
+        }
+        catch (Exception e) { StretcherSpireMod.Note("teammate turn failed: " + e); }
+        finally { _driving = false; }
+        if (StillOn(gen))
+            PassIfBossDown(cs, "teammates done", gen);
+    }
+
+    private static bool BossEndedTurn(CombatState cs)
+    {
+        Player? me = cs.Players.FirstOrDefault(LocalContext.IsMe);
+        return me != null && !me.Creature.IsDead && CombatManager.Instance.IsPlayerReadyToEndTurn(me);
+    }
+
+    /// <summary>Dumb rule: the first card in hand that can be played; attacks go at the weakest enemy.</summary>
+    private static (CardModel, Creature?)? PickCard(CombatState cs, Player mate)
+    {
+        var hand = mate.PlayerCombatState?.Hand.Cards;
+        if (hand == null)
+            return null;
+        Creature? weakest = cs.HittableEnemies.Where(e => e.IsAlive).OrderBy(e => e.CurrentHp).FirstOrDefault();
+        Player? boss = cs.Players.FirstOrDefault(LocalContext.IsMe);
+        Creature? ally = boss != null && boss.Creature.IsAlive ? boss.Creature : mate.Creature;
+        foreach (CardModel card in hand.ToList())
+        {
+            Creature? target = card.TargetType switch
+            {
+                TargetType.AnyEnemy => weakest,
+                TargetType.AnyAlly => ally,
+                _ => null,
+            };
+            if (card.CanPlayTargeting(target))
+                return (card, target);
+        }
+        return null;
+    }
+
+    private static void PassIfBossDown(CombatState cs, string why, int gen)
     {
         if (!Team.Active)
             return;
@@ -309,7 +390,7 @@ internal static class DeadBossTurnPass
         {
             try
             {
-                if (!_playPhase || !CombatManager.Instance.IsInProgress)
+                if (!StillOn(gen))
                     return;
                 StretcherSpireMod.Note($"{why}: teammate #{mate.NetId} ends the turn for the fallen 老大");
                 PlayerCmd.EndTurn(mate, canBackOut: false);
