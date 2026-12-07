@@ -32,7 +32,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.4) ----");
+            Note("---- loaded (spike 0.0.5) ----");
             // Patch class by class, so one failing patch does not stop the others.
             var harmony = new Harmony("StretcherSpire");
             foreach (Type t in typeof(StretcherSpireMod).Assembly.GetTypes())
@@ -45,6 +45,7 @@ public static class StretcherSpireMod
                 .Where(m => Harmony.GetPatchInfo(m)?.Owners.Contains("StretcherSpire") == true)
                 .Select(m => m.DeclaringType?.Name + "." + m.Name)));
             Subscribe();
+            OnnxProbe.Run();
         }
         catch (Exception e)
         {

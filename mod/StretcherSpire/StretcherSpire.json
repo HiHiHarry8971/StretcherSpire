@@ -3,7 +3,7 @@
   "name": "担架尖塔 Stretcher Spire (spike)",
   "author": "Stretcher Spire contributors",
   "description": "Spike build: standard single-player runs start with 2 extra teammates (fake multiplayer). They follow the player's votes and play cards by simple rules (no AI yet).",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "has_pck": false,
   "has_dll": true,
   "dependencies": [],

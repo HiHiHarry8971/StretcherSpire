@@ -12,7 +12,9 @@
     <RootNamespace>StretcherSpire</RootNamespace>
     <Version>0.0.1</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
     <Sts2DataDir Condition="'$(Sts2DataDir)' == ''">$(Sts2GameDir)\data_sts2_windows_x86_64</Sts2DataDir>
   </PropertyGroup>
 
@@ -23,6 +25,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\probe.onnx" LogicalName="StretcherSpire.probe.onnx" />
     <None Include="StretcherSpire.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

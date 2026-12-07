@@ -1,5 +1,5 @@
 # Build the Stretcher Spire mod and copy it into <game>\mods\StretcherSpire\.
-# Remove it again with -Uninstall. Only our own DLL and manifest are copied; no game files are touched.
+# Remove it again with -Uninstall. Only the mod's own files are copied; no game files are touched.
 param(
     [Parameter(Mandatory = $true)][string]$GameDir,
     [switch]$Uninstall
@@ -21,6 +21,11 @@ $out = Join-Path $root "out\mod"
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
 New-Item -ItemType Directory -Force $target | Out-Null
-Copy-Item (Join-Path $out "StretcherSpire.dll"), (Join-Path $out "StretcherSpire.json") $target -Force
+# Our DLL and manifest, plus ONNX Runtime (managed + native, MIT) for running the teammates' networks.
+$files = "StretcherSpire.dll", "StretcherSpire.json", "Microsoft.ML.OnnxRuntime.dll", "onnxruntime.dll", "onnxruntime_providers_shared.dll", "System.Numerics.Tensors.dll"
+foreach ($f in $files) {
+    $p = Join-Path $out $f
+    if (Test-Path $p) { Copy-Item $p $target -Force } elseif ($f -notlike "onnxruntime_providers*") { throw "missing build output: $f" }
+}
 "Installed to $target"
 "Log: $env:APPDATA\SlayTheSpire2\StretcherSpire\spike.log"
