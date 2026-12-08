@@ -199,7 +199,7 @@ idle_long | 后担 | 老大睡着了，小声点。 | 前担 | 老大在下一�
 # 营火（campfire-storyboard §9）
 campfire_snore | 后担 | 这呼噜，比 [gold]Boss[/gold] 还响。
 campfire_snore | 前担 | 嘘——老大在梦里打 [gold]Boss[/gold]！
-# campfire_drool（0.1.0）：每幕第 4 个营火起才说；{N} = 这是本幕第几个营火（提案，待老大批）
+# campfire_drool（0.1.0）：每幕第 4 个营火起才说；{N} = 这是本幕第几个营火（老大批了）
 campfire_drool | 后担 | 老大的口水，接满第{N}桶了。
 campfire_fire_out | 前担 | 火灭了，老大的气场还亮着！
 rest | 后担 | 老大流口水的样子，像极了智慧。
