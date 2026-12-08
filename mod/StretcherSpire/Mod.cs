@@ -33,7 +33,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.11) ----");
+            Note("---- loaded (spike 0.0.12) ----");
             Switches.Load(Path.GetDirectoryName(LogPath)!);
             Banter.Load();
             // Patch class by class, so one failing patch does not stop the others.
