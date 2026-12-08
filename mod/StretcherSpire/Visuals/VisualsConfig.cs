@@ -59,6 +59,29 @@ internal static class VisualsConfig
     internal static Color ClothEdgeColor = new(0.32f, 0.28f, 0.22f);
     internal static Color ShadowColor = new(0f, 0f, 0f, 0.35f);
 
+    // Rest site (营火): 老大 asleep on a stretcher, drooling, with Zzz and a fan.
+    internal static bool Campfire = true;
+    internal static bool CampfireDrool = true;
+    internal static bool CampfireZzz = true;
+    internal static bool CampfireFan = true;
+    internal static float CampfireOffsetX = 0f;   // whole scene, relative to 老大's rest-site spot
+    internal static float CampfireOffsetY = 0f;
+    internal static float CampfireBodyRotation = -90f;
+    internal static float CampfireBodyScale = 1f; // times the rest-site character's scale
+    internal static float CampfireBodyLift = 0f;  // + moves the body down onto the cloth
+    internal static float CampfireGroundHeight = 20f;
+    internal static float DroolOffsetX = 0f;
+    internal static float DroolOffsetY = 0f;
+    internal static float FanOffsetX = 0f;
+    internal static float FanOffsetY = 0f;
+    internal static float FanScale = 1f;
+    internal static float FanSpeed = 1f;
+    internal static Color CampfireTint = new(0.92f, 0.84f, 0.74f);
+    internal static Color DroolColor = new(0.70f, 0.86f, 0.93f, 0.9f);
+    internal static Color ZzzColor = new(0.92f, 0.88f, 0.80f);
+    internal static Color FanColor = new(0.56f, 0.55f, 0.28f);
+    internal static Color FanEdgeColor = new(0.33f, 0.31f, 0.15f);
+
     private static readonly Dictionary<string, Action<string>> Setters = new(StringComparer.OrdinalIgnoreCase)
     {
         ["formation"] = v => Formation = Bool(v),
@@ -95,6 +118,27 @@ internal static class VisualsConfig
         ["cloth_color"] = v => ClothColor = Col(v),
         ["cloth_edge_color"] = v => ClothEdgeColor = Col(v),
         ["shadow_color"] = v => ShadowColor = Col(v),
+        ["campfire"] = v => Campfire = Bool(v),
+        ["campfire_drool"] = v => CampfireDrool = Bool(v),
+        ["campfire_zzz"] = v => CampfireZzz = Bool(v),
+        ["campfire_fan"] = v => CampfireFan = Bool(v),
+        ["campfire_offset_x"] = v => CampfireOffsetX = F(v),
+        ["campfire_offset_y"] = v => CampfireOffsetY = F(v),
+        ["campfire_body_rotation"] = v => CampfireBodyRotation = F(v),
+        ["campfire_body_scale"] = v => CampfireBodyScale = F(v),
+        ["campfire_body_lift"] = v => CampfireBodyLift = F(v),
+        ["campfire_ground_height"] = v => CampfireGroundHeight = F(v),
+        ["drool_offset_x"] = v => DroolOffsetX = F(v),
+        ["drool_offset_y"] = v => DroolOffsetY = F(v),
+        ["fan_offset_x"] = v => FanOffsetX = F(v),
+        ["fan_offset_y"] = v => FanOffsetY = F(v),
+        ["fan_scale"] = v => FanScale = F(v),
+        ["fan_speed"] = v => FanSpeed = F(v),
+        ["campfire_tint"] = v => CampfireTint = Col(v),
+        ["drool_color"] = v => DroolColor = Col(v),
+        ["zzz_color"] = v => ZzzColor = Col(v),
+        ["fan_color"] = v => FanColor = Col(v),
+        ["fan_edge_color"] = v => FanEdgeColor = Col(v),
     };
 
     private static DateTime _stamp = DateTime.MinValue;
@@ -131,7 +175,7 @@ internal static class VisualsConfig
                 if (!Setters.TryGetValue(name, out var set)) { bad.Add(name); continue; }
                 try { set(value); } catch { bad.Add($"{name}={value}"); }
             }
-            StretcherSpireMod.Note($"visuals: loaded visuals.txt (formation={On(Formation)}, fallen_stretcher={On(Fallen)}, boss_lie={On(BossLie)})"
+            StretcherSpireMod.Note($"visuals: loaded visuals.txt (formation={On(Formation)}, fallen_stretcher={On(Fallen)}, boss_lie={On(BossLie)}, campfire={On(Campfire)})"
                 + (bad.Count > 0 ? "; ignored: " + string.Join(", ", bad) : ""));
             return true;
         }

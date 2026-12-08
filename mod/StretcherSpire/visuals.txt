@@ -49,3 +49,26 @@ pole_end_color = #4d331f
 cloth_color = #8c8066
 cloth_edge_color = #524738
 shadow_color = #00000059
+
+# ---------- 营火（休息处） ----------
+campfire = on             # 担架队营火：老大躺担架睡觉流口水，小弟守夜扇风。出问题改成 off，恢复原版火堆
+campfire_drool = on       # 口水
+campfire_zzz = on         # 飘 Zzz
+campfire_fan = on         # 扇子
+campfire_offset_x = 0     # 整个场景（担架+老大）相对老大原来座位的平移
+campfire_offset_y = 0
+campfire_body_rotation = -90  # 躺下角度（-90 头朝左，90 头朝右）
+campfire_body_scale = 1   # 老大身体大小（1 = 跟原版休息处一样大）
+campfire_body_lift = 0    # 正数让身体往下沉到帆布上，负数抬高
+campfire_ground_height = 20   # 担架离地多高
+drool_offset_x = 0        # 口水位置微调
+drool_offset_y = 0
+fan_offset_x = 0          # 扇子位置微调
+fan_offset_y = 0
+fan_scale = 1
+fan_speed = 1             # 扇风快慢
+campfire_tint = #ebd6bd   # 整个场景的火光色调（越暗越融入夜色）
+drool_color = #b3dbede6
+zzz_color = #ebe0cc
+fan_color = #8f8c47
+fan_edge_color = #544f26

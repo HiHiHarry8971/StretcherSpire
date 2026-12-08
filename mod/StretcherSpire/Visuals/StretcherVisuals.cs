@@ -307,7 +307,7 @@ internal static class StretcherVisuals
     }
 
     /// <summary>The hitbox bounds (the game's %Bounds control) as a rectangle in the visuals node's own space.</summary>
-    private static (Vector2 pos, Vector2 size) BoundsRect(NCreatureVisuals visuals)
+    internal static (Vector2 pos, Vector2 size) BoundsRect(NCreatureVisuals visuals)
     {
         Control? b = visuals.Bounds;
         if (b == null || !GodotObject.IsInstanceValid(b))
