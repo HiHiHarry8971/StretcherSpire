@@ -38,7 +38,7 @@ internal static class Banter
     // speaker codes: 0 = 前担, 1 = 后担, Self = the teammate the trigger is about, Other = the other teammate
     private const int Self = -2, Other = -3;
     private const double Cooldown = 8.0, ActionWindow = 1.0, ReplyDelay = 2.2, Seconds = 3.0;
-    private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back" };
+    private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back", "tactic_first", "tactic_kill", "tactic_drool", "treasure_slip" };
     private static readonly Random Rng = new(); // never the game's RNG: banter must not change the run
     private static Dictionary<string, List<Row>> _rows = new();
     private static readonly double[] LastSpoke = { -99, -99 };

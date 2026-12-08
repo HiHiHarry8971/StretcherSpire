@@ -310,7 +310,7 @@ internal static class TeammateRestChoice
 /// Treasure: the game casts a random vote for every teammate when relic picking begins (VoteForDummyPlayers), so the
 /// room never waits on them. Just before 老大's vote counts (老大's PickRelicAction calls OnPicked), each teammate
 /// replaces that random vote with the network's choice over the relics and "skip"; 老大's relic is in the frame but not
-/// available to it (no contest with 老大 for now; "手滑" is not done). On any failure the random vote stands.
+/// available to it, except for 后担's rare 手滑 (<see cref="Slips"/>). On any failure the random vote stands.
 /// </summary>
 [HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), nameof(TreasureRoomRelicSynchronizer.OnPicked))]
 internal static class TeammateRelicVotes
@@ -354,6 +354,39 @@ internal static class TeammateRelicVotes
         OocChoices.AddPotions(d, mate, _ => () => { });
         int? pick = TeammatePolicy.Pick(mate, d, ch => ch.Kind == ActionKind.SkipRelic || (ch.Kind == ActionKind.PickRelic && !ReferenceEquals(ch.A, bossPick is { } b ? relics[b] : null)), "treasure");
         if (pick == null) return NoVote;
+        if (bossPick is { } bp && !ReferenceEquals(_rolledFor, relics) && Slips(mate, bp, TeammatePolicy.LastLogits)) return bp;
         return d.Choices[pick.Value].Kind == ActionKind.PickRelic ? pick : null;
+    }
+
+    /// <summary>Logit lead 老大's relic needs over 后担's best other choice before 后担 may 手滑 (e^1.0: about 2.7 times as likely).</summary>
+    private const float SlipMargin = 1.0f;
+    private const double SlipChance = 0.35;
+    private static readonly Random SlipRng = new(); // never the game's RNG, and never the rock-paper-scissors outcome
+    private static (RunState? Run, int Act) _slipped;
+    private static object? _rolledFor;
+
+    /// <summary>
+    /// 手滑 (docs/danjia-voice.md, 宝箱): 后担 also votes for 老大's relic when the network rates it first for 后担 by
+    /// <see cref="SlipMargin"/> over every other choice (relics, skip, potions), then with <see cref="SlipChance"/>, at most once
+    /// per act (per loaded run: reloading resets it). The contest outcome is never looked at.
+    /// </summary>
+    private static bool Slips(Player mate, int bossPick, float[]? lg)
+    {
+        if (!Switches.Slip || lg == null || bossPick < 0 || bossPick >= lg.Length) return false;
+        List<Player> mates = Team.Teammates().ToList();
+        if (mates.Count < 2 || mates[1] != mate) return false;     // only 后担 slips
+        RunState? rs = RunManager.Instance.DebugOnlyGetState();
+        if (rs == null || (ReferenceEquals(_slipped.Run, rs) && _slipped.Act == rs.CurrentActIndex)) return false;
+        float other = float.NegativeInfinity;
+        for (int i = 0; i < lg.Length; i++) if (i != bossPick) other = Math.Max(other, lg[i]);
+        float lead = lg[bossPick] - other;
+        _rolledFor = RunManager.Instance.TreasureRoomRelicSynchronizer.CurrentRelics;   // one roll per chest, even if 老大 votes again
+        if (lead < SlipMargin) { StretcherSpireMod.Note($"#{mate.NetId} treasure: no 手滑 (lead of 老大's relic {lead:F2} < {SlipMargin})"); return false; }
+        double roll = SlipRng.NextDouble();
+        if (roll >= SlipChance) { StretcherSpireMod.Note($"#{mate.NetId} treasure: no 手滑 (lead {lead:F2}, roll {roll:F2} ≥ {SlipChance})"); return false; }
+        _slipped = (rs, rs.CurrentActIndex);
+        StretcherSpireMod.Note($"#{mate.NetId} treasure: 手滑! votes 老大's relic too (lead {lead:F2}, roll {roll:F2}, act {rs.CurrentActIndex})");
+        Banter.Say("treasure_slip", overlay: true, actor: mate);
+        return true;
     }
 }

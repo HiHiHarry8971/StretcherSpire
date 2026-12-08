@@ -34,6 +34,15 @@ internal static class Switches
     internal static bool Events = true;
     /// <summary>Teammates shop with the network (off: they buy nothing, 0.0.8).</summary>
     internal static bool Shop = true;
+    /// <summary>担架玩法: ask 老大 at combat start how to fight (off: no question, teammates act first as in 0.0.10).</summary>
+    internal static bool Tactics = true;
+    /// <summary>后担 may 手滑 on treasure: also vote for 老大's relic (off: never contests 老大, as in 0.0.10).</summary>
+    internal static bool Slip = true;
+    /// <summary>
+    /// The remembered combat tactic: "remembered" (default: the "以后都这么打" answer if any, else ask), "ask" (forget the
+    /// remembered answer and ask every combat), or force one: "first" (老大先请), "kill" (小弟开路，老大补刀), "drool" (本老大要流口水).
+    /// </summary>
+    internal static string Tactic = "remembered";
     /// <summary>How often teammates talk in speech bubbles: quiet (30%), normal (45%), chatty (60%) or off.</summary>
     internal static string Talk = "normal";
 
@@ -50,6 +59,8 @@ internal static class Switches
         ["treasure"] = v => Treasure = v,
         ["events"] = v => Events = v,
         ["shop"] = v => Shop = v,
+        ["tactics"] = v => Tactics = v,
+        ["treasure_slip"] = v => Slip = v,
     };
 
     internal static void Load(string dir)
@@ -69,6 +80,11 @@ internal static class Switches
                         Talk = val;
                         continue;
                     }
+                    if (name.Equals("tactic", StringComparison.OrdinalIgnoreCase) && val is "remembered" or "ask" or "first" or "kill" or "drool")
+                    {
+                        Tactic = val;
+                        continue;
+                    }
                     if (!Setters.TryGetValue(name, out var set) || (val != "on" && val != "off"))
                     {
                         StretcherSpireMod.Note($"switches: ignored line '{raw.Trim()}'");
@@ -82,6 +98,7 @@ internal static class Switches
         {
             ("teammates", Teammates), ("combat", Combat), ("combat_net", CombatNet), ("combat_potions", CombatPotions), ("rewards", Rewards),
             ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure), ("events", Events), ("shop", Shop),
-        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", talk={Talk}" + (File.Exists(path) ? "" : " (no switches.txt)"));
+            ("tactics", Tactics), ("treasure_slip", Slip),
+        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", talk={Talk}, tactic={Tactic}" + (File.Exists(path) ? "" : " (no switches.txt)"));
     }
 }

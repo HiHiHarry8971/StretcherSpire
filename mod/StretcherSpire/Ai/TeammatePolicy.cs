@@ -62,7 +62,8 @@ internal static class TeammatePolicy
     private static PolicyNet Create(string path) => new(path, threads: 2);
 
     /// <summary>The network's choice for <paramref name="mate"/> now; null if encoding or the network failed (logged).</summary>
-    internal static TeammatePick? Choose(Player mate)
+    /// <remarks><paramref name="avoid"/>: candidates to pass over (best effort: the best remaining one wins, end turn always stays).</remarks>
+    internal static TeammatePick? Choose(Player mate, Func<CombatChoice, bool>? avoid = null)
     {
         // The network was trained solo: it has never seen another player as a target, and the encoder does not index the
         // other players' creatures. Leave those choices out (Ironclad cards and potions rarely target an ally anyway).
@@ -90,6 +91,13 @@ internal static class TeammatePolicy
             float[] lg = _net!.Logits(EncodedObs.From(obs));
             int best = 0;
             for (int i = 1; i < lg.Length; i++) if (lg[i] > lg[best]) best = i;
+            if (avoid != null && best < choices.Count && avoid(choices[best]))
+            {
+                int first = best;
+                foreach (int i in Enumerable.Range(0, lg.Length).OrderByDescending(i => lg[i]))
+                    if (i >= choices.Count || !avoid(choices[i])) { best = i; break; }
+                StretcherSpireMod.Note($"#{mate.NetId} net: passes over {d.Choices[first].Label} (avoided), next best {d.Choices[best].Label}");
+            }
             string top = string.Join(", ", Enumerable.Range(0, lg.Length).OrderByDescending(i => lg[i]).Take(3).Select(i => $"{d.Choices[i].Label} {lg[i]:F2}"));
             StretcherSpireMod.Note($"#{mate.NetId} net → {d.Choices[best].Label} | top: {top} | {lg.Length} candidates, {sw.Elapsed.TotalMilliseconds:F1} ms");
             return new TeammatePick(best < choices.Count ? choices[best] : null, d.Choices[best].Label);
@@ -102,6 +110,9 @@ internal static class TeammatePolicy
         }
     }
 
+    /// <summary>The logits of the last successful <see cref="Pick"/> (one per choice of its decision), null after a failure.</summary>
+    internal static float[]? LastLogits;
+
     /// <summary>
     /// The network's pick for <paramref name="mate"/> in an out-of-combat decision. Every candidate goes into the frame,
     /// as in training, but only those <paramref name="executable"/> accepts can win (a masked top choice is logged).
@@ -110,6 +121,7 @@ internal static class TeammatePolicy
     /// </summary>
     internal static int? Pick(Player mate, Decision d, Func<Choice, bool> executable, string what)
     {
+        LastLogits = null;
         if (!Handles(mate)) { StretcherSpireMod.Note($"#{mate.NetId} {what}: no network for {mate.Character.Id.Entry}, skip"); return null; }
         try
         {
@@ -124,6 +136,7 @@ internal static class TeammatePolicy
             if (obs.NumCands != d.Choices.Count)
                 throw new InvalidOperationException($"encoder wrote {obs.NumCands} candidates for {d.Choices.Count} choices");
             float[] lg = _net!.Logits(EncodedObs.From(obs));
+            LastLogits = lg;
             int best = 0, bestExec = -1;
             for (int i = 0; i < lg.Length; i++)
             {

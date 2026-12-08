@@ -302,7 +302,8 @@ internal static class LivingPlayerEndsTurn
 
 /// <summary>
 /// Teammates' combat turn: Ironclad teammates by the network (Ai/TeammatePolicy.cs), others by dumb rules. At the start of each player turn every living
-/// teammate plays cards from its hand, one at a time, through the same action queue the UI uses. Teammates never
+/// teammate plays cards from its hand, one at a time, through the same action queue the UI uses (担架玩法, Tactics.cs:
+/// 老大先请 moves this to 老大's End Turn, 本老大要流口水 adds 老大's own turn by the network). Teammates never
 /// press End Turn while 老大 stands, because in fake multiplayer one player's End Turn ends everyone's turn. If 老大 is
 /// down, a living teammate ends the turn once the teammates are done, or right away when 老大 falls after they are.
 /// </summary>
@@ -337,6 +338,7 @@ internal static class DeadBossTurnPass
 
     internal static void OnCombatOver()
     {
+        Tactics.OnCombatSetUp();
         _playPhase = false;
         _turnGen++;
         _state = null;
@@ -351,81 +353,205 @@ internal static class DeadBossTurnPass
         }
         StretcherSpireMod.Note("老大 is down" + (_playPhase ? " during the play phase" : ""));
         CombatState? cs = _state;
-        if (_playPhase && !_driving && cs != null && cs.Players.Contains(player))
+        if (!_playPhase || _driving || cs == null || !cs.Players.Contains(player))
+            return;
+        if (_actedGen != _turnGen && Switches.Combat)
+        {
+            // 老大先请: the teammates had not played yet; they play, then end the turn for the fallen 老大
+            int gen = _turnGen;
+            _driving = true;
+            _actedGen = gen;
+            _driveStart = Now;
+            Callable.From(() => TaskHelper.RunSafely(PlayThenEnd(cs, gen))).CallDeferred();
+        }
+        else
             PassIfBossDown(cs, "老大 fell", _turnGen);
     }
 
     private static bool StillOn(int gen) => gen == _turnGen && _playPhase && CombatManager.Instance.IsInProgress;
 
+    /// <summary>Longest time 老大's End Turn is held while the teammates play for 老大先请 (then it goes through).</summary>
+    internal const double HoldSeconds = 45;
+    /// <summary>The turn generation in which the teammates played (or are playing); -1 when they have not.</summary>
+    private static int _actedGen = -1;
+    private static double _driveStart;
+    private static double Now => Time.GetTicksMsec() / 1000.0;
+
     private static async Task Drive(CombatState cs, int gen)
     {
         _driving = true;
+        _actedGen = gen;
+        _driveStart = Now;
+        Tactic tactic = Tactic.Plain;
         try
         {
             await Cmd.Wait(0.6f);
+            await Tactics.Decide(cs);   // asks once per combat, before the teammates' first move
+            tactic = Tactics.Effective(cs);
             if (!Switches.Combat)
                 StretcherSpireMod.Note("teammates sit this turn out (switch combat=off)");
-            else foreach (Player mate in cs.Players.Where(p => !LocalContext.IsMe(p)).ToList())
+            else if (tactic == Tactic.First && BossAlive(cs))
             {
-                if (!StillOn(gen) || BossEndedTurn(cs))
-                    break;
-                if (mate.Creature.IsDead)
-                    continue;
-                int played = 0;
-                // Ironclad teammates: AlphaDefect's network (Ai/TeammatePolicy.cs); others, or after a network failure: rules.
-                bool net = Switches.CombatNet && TeammatePolicy.Handles(mate);
-                while (played < (net ? MaxNetActionsPerTurn : MaxPlaysPerTurn) && StillOn(gen) && !BossEndedTurn(cs) && !mate.Creature.IsDead)
-                {
-                    if (!await QueueIdle(gen) || !cs.Enemies.Any(e => e.IsAlive))
-                        break;
-                    CardModel? card;
-                    Creature? target;
-                    if (net)
-                    {
-                        TeammatePick? np = TeammatePolicy.Choose(mate);
-                        if (np == null) { net = false; continue; }
-                        if (np.Choice == null)
-                            break;    // the network ends its turn: the teammate stops acting (never ends the turn for 老大)
-                        if (np.Choice.Potion is { } potion)
-                        {
-                            if (!await UsePotion(mate, potion, np.Choice.Target))
-                                break;
-                            played++;
-                            await Cmd.Wait(SecondsBetweenCards);
-                            continue;
-                        }
-                        (card, target) = (np.Choice.Card!, np.Choice.Target);
-                    }
-                    else
-                    {
-                        (CardModel card, Creature? target)? pick = PickCard(cs, mate);
-                        if (pick == null)
-                            break;
-                        (card, target) = pick.Value;
-                    }
-                    StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} plays {card.Id.Entry}" + (target == null ? "" : $" → {target.Name}"));
-                    var action = new PlayCardAction(card, target);
-                    RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
-                    if (!await Team.Within(action.CompletionTask, 8))
-                    {
-                        StretcherSpireMod.Note($"#{mate.NetId}: card {card.Id.Entry} still {action.State} after 8 s; teammate stops for this turn");
-                        break;
-                    }
-                    StretcherSpireMod.Note($"#{mate.NetId}: {card.Id.Entry} → {action.State}");
-                    played++;
-                    await Cmd.Wait(SecondsBetweenCards);
-                }
-                if (played >= MaxNetActionsPerTurn)
-                    StretcherSpireMod.Note($"#{mate.NetId}: {played} actions this turn, safety cap reached");
-                StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} done: {played} card(s), {mate.PlayerCombatState?.Hand.Cards.Count ?? 0} left in hand, energy {mate.PlayerCombatState?.Energy}");
+                _actedGen = -1;
+                StretcherSpireMod.Note("老大先请: teammates wait for 老大's End Turn");
+                return;
+            }
+            else
+            {
+                _driveStart = Now;
+                await PlayMates(cs, gen, avoidKills: tactic == Tactic.Kill);
+                if (tactic == Tactic.Drool)
+                    await PlayBoss(cs, gen);
             }
         }
         catch (Exception e) { StretcherSpireMod.Note("teammate turn failed: " + e); }
         finally { _driving = false; }
+        Finish(cs, gen, "teammates done");
+    }
+
+    /// <summary>
+    /// 老大先请: 老大 pressed End Turn. True when the press is taken over (the teammates play now and then end the turn, or
+    /// they are still playing); false when it should go through.
+    /// </summary>
+    internal static bool InterceptEndTurn()
+    {
+        CombatState? cs = _state;
+        if (cs == null || !_playPhase || !Switches.Combat || Tactics.Effective(cs) != Tactic.First || !BossAlive(cs)) return false;
+        Player me = cs.Players.First(LocalContext.IsMe);
+        if (CombatManager.Instance.IsPlayerReadyToEndTurn(me)) return false;
+        if (_driving)
+        {
+            if (Now - _driveStart < HoldSeconds) { StretcherSpireMod.Note("老大先请: End Turn held, teammates still playing"); return true; }
+            StretcherSpireMod.Note($"老大先请: teammates still playing after {HoldSeconds} s, End Turn goes through");
+            return false;
+        }
+        if (_actedGen == _turnGen) return false;
+        int gen = _turnGen;
+        _driving = true;
+        _actedGen = gen;
+        _driveStart = Now;
+        StretcherSpireMod.Note("老大先请: End Turn pressed, teammates play first");
+        Callable.From(() => TaskHelper.RunSafely(PlayThenEnd(cs, gen))).CallDeferred();
+        return true;
+    }
+
+    private static async Task PlayThenEnd(CombatState cs, int gen)
+    {
+        try { await PlayMates(cs, gen, avoidKills: false); }
+        catch (Exception e) { StretcherSpireMod.Note("teammate turn failed: " + e); }
+        finally { _driving = false; }
+        if (BossAlive(cs)) EndBossTurn(cs, gen, "老大先请");
+        Finish(cs, gen, "teammates done");
+    }
+
+    private static bool BossAlive(CombatState cs) => cs.Players.FirstOrDefault(LocalContext.IsMe) is { } me && !me.Creature.IsDead;
+
+    private static void Finish(CombatState cs, int gen, string why)
+    {
         if (StillOn(gen))
-            PassIfBossDown(cs, "teammates done", gen);
+            PassIfBossDown(cs, why, gen);
         else
-            StretcherSpireMod.Note($"teammates done, turn already over (gen {gen}/{_turnGen}, playPhase={_playPhase}, inProgress={CombatManager.Instance.IsInProgress})");
+            StretcherSpireMod.Note($"{why}, turn already over (gen {gen}/{_turnGen}, playPhase={_playPhase}, inProgress={CombatManager.Instance.IsInProgress})");
+    }
+
+    /// <summary>Ends 老大's turn the way the End Turn button does (an EndPlayerTurnAction through the action queue).</summary>
+    private static void EndBossTurn(CombatState cs, int gen, string why)
+    {
+        Callable.From(() =>
+        {
+            try
+            {
+                Player? me = cs.Players.FirstOrDefault(LocalContext.IsMe);
+                if (!StillOn(gen) || me == null || me.Creature.IsDead || CombatManager.Instance.IsPlayerReadyToEndTurn(me)) return;
+                StretcherSpireMod.Note($"{why}: 老大's turn ends");
+                RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState!.TurnNumber));
+            }
+            catch (Exception e) { StretcherSpireMod.Note($"{why}: ending the turn failed, 老大 ends it: " + e); }
+        }).CallDeferred();
+    }
+
+    private static async Task PlayMates(CombatState cs, int gen, bool avoidKills)
+    {
+        foreach (Player mate in cs.Players.Where(p => !LocalContext.IsMe(p)).ToList())
+        {
+            if (!StillOn(gen) || BossEndedTurn(cs))
+                break;
+            if (mate.Creature.IsDead)
+                continue;
+            await PlayTurn(cs, gen, mate, avoidKills, boss: false);
+        }
+    }
+
+    /// <summary>
+    /// 本老大要流口水: the network plays 老大's turn, then ends it. If the network fails or a card waits too long (a choice
+    /// 老大 has to make on screen), it stops and leaves the rest of the turn to 老大.
+    /// </summary>
+    private static async Task PlayBoss(CombatState cs, int gen)
+    {
+        Player? me = cs.Players.FirstOrDefault(LocalContext.IsMe);
+        if (me == null || me.Creature.IsDead || !StillOn(gen) || BossEndedTurn(cs)) return;
+        if (await PlayTurn(cs, gen, me, avoidKills: false, boss: true))
+            EndBossTurn(cs, gen, "流口水");
+        else
+            StretcherSpireMod.Note("流口水: the network stopped early, the rest of the turn is 老大's");
+    }
+
+    /// <summary>One player's cards and potions for this turn. True when the player finished normally (ended or capped).</summary>
+    private static async Task<bool> PlayTurn(CombatState cs, int gen, Player mate, bool avoidKills, bool boss)
+    {
+        int played = 0;
+        bool finished = false;
+        // Ironclad: AlphaDefect's network (Ai/TeammatePolicy.cs); teammates of other characters, or after a network failure: rules.
+        bool net = Switches.CombatNet && TeammatePolicy.Handles(mate);
+        if (boss && !net) return false;
+        Func<CombatChoice, bool>? avoid = avoidKills ? c => c.Card != null && KillLeave.StealsKill(cs, c.Card, c.Target) : null;
+        double cardSeconds = boss ? 60 : 8;    // 老大 may have to pick a card on screen
+        while (StillOn(gen) && (boss || !BossEndedTurn(cs)) && !mate.Creature.IsDead)
+        {
+            if (played >= (net ? MaxNetActionsPerTurn : MaxPlaysPerTurn)) { finished = true; break; }
+            if (!await QueueIdle(gen) || !cs.Enemies.Any(e => e.IsAlive))
+                break;
+            if (boss && CombatManager.Instance.IsPlayerReadyToEndTurn(mate))
+                break;
+            CardModel? card;
+            Creature? target;
+            if (net)
+            {
+                TeammatePick? np = TeammatePolicy.Choose(mate, avoid);
+                if (np == null) { if (boss) break; net = false; continue; }
+                if (np.Choice == null) { finished = true; break; }   // the network ends its turn (a teammate never ends it for 老大)
+                if (np.Choice.Potion is { } potion)
+                {
+                    if (!await UsePotion(mate, potion, np.Choice.Target))
+                        break;
+                    played++;
+                    await Cmd.Wait(SecondsBetweenCards);
+                    continue;
+                }
+                (card, target) = (np.Choice.Card!, np.Choice.Target);
+            }
+            else
+            {
+                (CardModel card, Creature? target)? pick = PickCard(cs, mate, avoidKills);
+                if (pick == null) { finished = true; break; }
+                (card, target) = pick.Value;
+            }
+            StretcherSpireMod.Note($"#{mate.NetId}{(boss ? " (老大)" : "")} {mate.Character.Id.Entry} plays {card.Id.Entry}" + (target == null ? "" : $" → {target.Name}"));
+            var action = new PlayCardAction(card, target);
+            RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
+            if (!await Team.Within(action.CompletionTask, cardSeconds))
+            {
+                StretcherSpireMod.Note($"#{mate.NetId}: card {card.Id.Entry} still {action.State} after {cardSeconds} s; stops for this turn");
+                break;
+            }
+            StretcherSpireMod.Note($"#{mate.NetId}: {card.Id.Entry} → {action.State}");
+            played++;
+            await Cmd.Wait(SecondsBetweenCards);
+        }
+        if (played >= MaxNetActionsPerTurn)
+            StretcherSpireMod.Note($"#{mate.NetId}: {played} actions this turn, safety cap reached");
+        StretcherSpireMod.Note($"#{mate.NetId} {mate.Character.Id.Entry} done: {played} card(s), {mate.PlayerCombatState?.Hand.Cards.Count ?? 0} left in hand, energy {mate.PlayerCombatState?.Energy}");
+        return finished || !cs.Enemies.Any(e => e.IsAlive);
     }
 
     /// <summary>
@@ -474,7 +600,7 @@ internal static class DeadBossTurnPass
     }
 
     /// <summary>Dumb rule: the first card in hand that can be played; attacks go at the weakest enemy.</summary>
-    private static (CardModel, Creature?)? PickCard(CombatState cs, Player mate)
+    private static (CardModel, Creature?)? PickCard(CombatState cs, Player mate, bool avoidKills)
     {
         var hand = mate.PlayerCombatState?.Hand.Cards;
         if (hand == null)
@@ -490,7 +616,7 @@ internal static class DeadBossTurnPass
                 TargetType.AnyAlly => ally,
                 _ => null,
             };
-            if (card.CanPlayTargeting(target))
+            if (card.CanPlayTargeting(target) && !(avoidKills && KillLeave.StealsKill(cs, card, target)))
                 return (card, target);
         }
         return null;

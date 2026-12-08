@@ -50,3 +50,11 @@ mate_potion | 后担 | 这口[gold]药水[/gold]，替老大试过了。
 mate_down | 自己 | 老大……担架……交给你了…… | 另一个 | [jitter]担架少了一角！[/jitter]
 mate_down | 自己 | 老大……担架……交给你了…… | 另一个 | 一个人也抬得动！……大概。
 mate_back | 自己 | 小的回来了，老大想我没？
+
+# ---- 担架玩法（docs/danjia-voice.md：战斗开始：问老大；宝箱：手滑）----
+tactic_first | 前担 | 老大先手，天下我有！
+tactic_kill | 后担 | 血给您削到一丝，留着您来收。
+tactic_drool | 前担 | 收到！老大安心流，小的们全包了。 | 后担 | 口水别滴我头上就行。
+treasure_slip | 后担 | 哎呦，手滑！
+treasure_slip | 后担 | 这手……它自己动的！
+treasure_slip | 后担 | 不是我要抢，是这遗物在喊我。
