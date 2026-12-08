@@ -167,7 +167,7 @@ internal static class AddTeammates
             // Teammates' characters (Ai/TeammatePolicy.cs): forced by teammate_chars in switches.txt, else the characters
             // whose network is installed, strongest first, 老大's own character last; distinct while there are enough.
             // Ironclad when nothing else is available; a character without a network plays by the simple rules.
-            List<CharacterModel> pool = TeammateCharacters(boss);
+            List<CharacterModel> pool = TeammateCharacters(boss, unlocks.Has);
             var list = new List<Player> { boss };
             for (int i = 0; i < StretcherSpireMod.DummyCount && i < pool.Count; i++)
                 list.Add(Player.CreateForNewRun(pool[i], unlocks.State, boss.NetId + 1 + (ulong)i));
@@ -182,7 +182,7 @@ internal static class AddTeammates
     }
 
     /// <summary>The characters of the teammates to add, in seat order (前担 first). Never throws for a missing model.</summary>
-    internal static List<CharacterModel> TeammateCharacters(Player boss)
+    internal static List<CharacterModel> TeammateCharacters(Player boss, Func<CharacterModel, bool> unlocked)
     {
         CharacterModel? Find(string id) => ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry.Equals(id, StringComparison.OrdinalIgnoreCase));
         int n = StretcherSpireMod.DummyCount;
@@ -196,10 +196,15 @@ internal static class AddTeammates
             for (int i = 0; pool.Count > 0 && pool.Count < n; i++) pool.Add(pool[i]);
             if (pool.Count > 0) { StretcherSpireMod.Note("teammate characters: " + string.Join(", ", pool.Take(n).Select(c => c.Id.Entry)) + " (teammate_chars)"); return pool.Take(n).ToList(); }
         }
-        var ranked = Ai.TeammatePolicy.Installed().Select(s => Find(s.Character)).OfType<CharacterModel>().ToList();
+        // auto: unlocked characters only (a forced list may name any); how the game treats a locked character's dummy
+        // player is untested
+        var installed = Ai.TeammatePolicy.Installed().Select(s => Find(s.Character)).OfType<CharacterModel>().ToList();
+        var ranked = installed.Where(unlocked).ToList();
+        if (ranked.Count < installed.Count)
+            StretcherSpireMod.Note("teammate characters: not unlocked yet, skipped: " + string.Join(", ", installed.Except(ranked).Select(c => c.Id.Entry)));
         pool.AddRange(ranked.Where(c => c.Id != boss.Character.Id));
         pool.AddRange(ranked.Where(c => c.Id == boss.Character.Id));
-        if (pool.Count == 0 && Find("IRONCLAD") is { } iron) pool.Add(iron);
+        if (pool.Count == 0 && Find("IRONCLAD") is { } iron) pool.Add(iron);     // always unlocked
         if (pool.Count == 0) pool.AddRange(ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id));
         for (int i = 0; pool.Count > 0 && pool.Count < n; i++) pool.Add(pool[i]);
         StretcherSpireMod.Note("teammate characters: " + string.Join(", ", pool.Take(n).Select(c => c.Id.Entry))
