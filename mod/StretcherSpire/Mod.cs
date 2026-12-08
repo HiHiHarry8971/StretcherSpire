@@ -22,7 +22,8 @@ namespace StretcherSpire;
 [ModInitializer(nameof(Init))]
 public static class StretcherSpireMod
 {
-    public const int DummyCount = 2;
+    /// <summary>Teammates added to a new standard run (switches.txt teammates_count: 1 = 前担 only, 2 = 前担 and 后担).</summary>
+    public static int DummyCount => Switches.TeammateCount;
 
     private static readonly string LogPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SlayTheSpire2", "StretcherSpire", "spike.log");
