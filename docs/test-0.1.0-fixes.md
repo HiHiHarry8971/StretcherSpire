@@ -3,7 +3,8 @@
 日志：`%APPDATA%\SlayTheSpire2\StretcherSpire\spike.log`，看最后一次 `---- loaded (spike 0.1.0) ----` 之后。
 
 1. **战斗打法只记一幕**
-   - 第一次开新局时，旧的 `tactic.txt` 会被删掉（日志 `tactic: old tactic.txt deleted`）。
+   - 0. 启动后，日志里的 `patches applied:` 要有 `TreasureRoomRelicSynchronizer.GetPlayerVote`，并且没有 `init failed` 或 `FAILED`。
+   - 第一次弹出打法问题时，旧的 `tactic.txt` 会被删掉（日志 `tactic: old tactic.txt deleted`）。`switches.txt` 写了 `tactic = first|kill|drool` 时不会删。
    - 第一幕第一场选“老大先请”并勾“以后都这么打”，本幕后面的战斗不再问（日志 `tactic: First (remembered for this act)`）。
    - 进第二幕的第一场会再问，标题是「老大，第二幕了，这仗怎么打？」；第三幕是「老大，最后一幕，这仗怎么打？」。日志写 `remembered answer dropped (new run or new act)`。
    - 结束或放弃这一局再开新局，第一场会再问。保存退出再继续也会再问一次。
