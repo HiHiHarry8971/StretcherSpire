@@ -82,7 +82,7 @@
 - [x] 模型瘦身：权重存成 fp16，73 MB → 39 MB，标准答案和 100 局胜率都和原来一样（0.0.12，见 [model-size.md](model-size.md)）
 - [x] 安装说明（[install.md](install.md)；发布步骤见 [release.md](release.md)）
 - [x] 发布的 DLL 里编进了 AlphaDefect 的编码器（MIT），要附上它的许可声明（mod 包里带 `THIRD_PARTY_NOTICES.txt`，另附 ONNX Runtime、System.Numerics.Tensors 自己的声明）
-- [ ] 上创意工坊
+- [~] 上创意工坊：0.1.0 已上传（物品 3852942700，私密），等订阅自测、贴描述、改公开
 
 ## 6. 画面（最后再定）
 

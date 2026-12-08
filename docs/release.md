@@ -59,4 +59,4 @@ powershell -ExecutionPolicy Bypass -File scripts\package_workshop.ps1 -GameDir "
 
 ## 物品 ID
 
-（第一次上传后填）
+3852942700（2026-12-08 第一次上传，0.1.0，先设私密）：https://steamcommunity.com/sharedfiles/filedetails/?id=3852942700
