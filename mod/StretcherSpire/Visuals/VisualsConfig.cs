@@ -90,7 +90,7 @@ internal static class VisualsConfig
     internal static float CampfireShadowAlpha = 0.55f;
     internal static float CampfireGlowRadius = 260f;
     internal static Color CampfireTint = new(1f, 0.94f, 0.86f);
-    internal static Color CampfireMateTint = new(1f, 0.93f, 0.84f);
+    internal static Color CampfireMateTint = new(0.88f, 0.77f, 0.66f); // a bit darker, so they sit in the night instead of on it
     internal static Color CampfireOutTint = new(0.55f, 0.6f, 0.75f);
     internal static Color CampfireGlowColor = new(1f, 0.6f, 0.25f, 0.35f);
     internal static Color DroolColor = new(0.70f, 0.86f, 0.93f, 0.9f);

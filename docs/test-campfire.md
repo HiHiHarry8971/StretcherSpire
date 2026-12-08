@@ -25,7 +25,9 @@
 - **火堆的位置**：火的横坐标取四个座位的中间，纵坐标默认 850（从截图估的）。担架应该在火苗上方、不压着火。
 - **小弟的朝向**：如果背对火堆，改 `campfire_mate_flip = on`。
 - **小弟放大后会不会糊**、头上的气泡位置。
-- 「继续」按钮在哪：日志会记下它的位置，小弟的点击区如果压到它会自动往左挪。
+- **小弟会不会太亮、像贴上去的**：他们坐在画面最暗的角落，原版人物是满亮度的；默认用 `campfire_mate_tint = #e0c4a8` 压暗了一点，还亮就再调暗。
+- 「继续」按钮在哪：它在火灭（选完）以后才出来。到时（约 1.5 秒后）会再检查一次，后担的点击区压到它就自动往左挪，日志写 `campfire [fire out]`。
+- 火堆的横坐标是按四个座位的中间算的，预览图用的是截图里估的位置，两者不一定一致。
 
 ## 位置不对怎么调
 `visuals.txt` 的「营火」一节（全部说明见 [settings.md](settings.md)），改完保存，下一个休息处生效：
@@ -43,5 +45,5 @@
 4. 截图：敲牌选牌界面（确认能点）。
 5. 日志 `%APPDATA%\SlayTheSpire2\StretcherSpire\spike.log` 里所有 `campfire` 开头的行：
    - `campfire: scene built (C) ...`（或 `... failed ...` / `missing art ...`）
-   - `campfire [built]` 和 `campfire [after 2s]`：座位、选项卡、继续按钮、老大身体和两个小弟点击区的位置；压到 UI 会写 `OVER THE CARDS` / `OVER THE PROCEED BUTTON`
+   - `campfire [built]`、`campfire [after 2s]`、`campfire [fire out]`：座位、选项卡、继续按钮、老大身体和两个小弟点击区的位置；压到 UI 会写 `OVER THE CARDS` / `OVER THE PROCEED BUTTON`
    - `campfire: background tree: ...`（背景里有哪些节点，用来找火堆）

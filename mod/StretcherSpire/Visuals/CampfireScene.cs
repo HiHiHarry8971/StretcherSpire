@@ -167,8 +167,9 @@ internal static class CampfireScene
                 bossChar.GlobalPosition = headGlobal + new Vector2(VisualsConfig.CampfireBossUiX, VisualsConfig.CampfireBossUiY);
             }
 
+            var mateDrawn = new List<Node2D>(); // only the nodes we moved get the fire's tint (not bubbles added later)
             foreach (var t in targets)
-                PlaceMate(room, t.c, t.at, t.left, geo, undo);
+                mateDrawn.AddRange(PlaceMate(room, t.c, t.at, t.left, geo, undo));
             if (mates.Count > 2)
                 StretcherSpireMod.Note($"campfire: {mates.Count} teammates, the ones after 后担 keep the game's seats");
             if (mates.Count == 0)
@@ -185,11 +186,28 @@ internal static class CampfireScene
                     glow.Visible = lit;
                 if (GodotObject.IsInstanceValid(shadows))
                     shadows.Modulate = new Color(1f, 1f, 1f, lit ? 1f : 0.45f);
-                foreach (var t in targets)
-                    if (GodotObject.IsInstanceValid(t.c))
-                        foreach (Node2D d in DrawChildren(t.c))
-                            d.Modulate = lit ? VisualsConfig.CampfireMateTint : VisualsConfig.CampfireOutTint;
+                foreach (Node2D d in mateDrawn)
+                    if (GodotObject.IsInstanceValid(d))
+                        d.Modulate = lit ? VisualsConfig.CampfireMateTint : VisualsConfig.CampfireOutTint;
+                // The game shows the proceed button when the fire goes out: check the 小弟 against it once it is there.
+                if (!lit && !_outChecked && GodotObject.IsInstanceValid(room))
+                {
+                    _outChecked = true;
+                    room.GetTree().CreateTimer(1.5).Timeout += () =>
+                    {
+                        try
+                        {
+                            if (!GodotObject.IsInstanceValid(room) || !GodotObject.IsInstanceValid(back)) return;
+                            Geometry now = Measure(room, bg);
+                            foreach (var t in targets)
+                                if (GodotObject.IsInstanceValid(t.c)) KeepClear(t.c, now);
+                            Describe("fire out", room, now, back, body, bossChar, targets.Select(t => t.c));
+                        }
+                        catch (Exception e) { StretcherSpireMod.Note("campfire: fire-out check failed: " + e.Message); }
+                    };
+                }
             }
+            _outChecked = false;
             if (lighting != null)
             {
                 var cb = Callable.From(FireState);
@@ -252,9 +270,9 @@ internal static class CampfireScene
         else g.FireSource = "x from visuals.txt";
         g.Fire = new Vector2(fx, VisualsConfig.CampfireFireY);
         if (room.GetNodeOrNull<Control>("%ChoicesContainer") is Control choices)
-            g.Choices = choices.GetGlobalRect();
+            g.Choices = ScreenRect(choices);
         if (room.ProceedButton is Control proceed && GodotObject.IsInstanceValid(proceed))
-            g.Proceed = proceed.GetGlobalRect();
+            g.Proceed = proceed.IsVisibleInTree() ? ScreenRect(proceed) : null;
         Node? background = bg.GetChildCount() > 0 ? bg.GetChild(0) : null;
         g.Lighting = background?.GetNodeOrNull<Control>("%RestSiteLighting") ?? FindByName(background, "RestSiteLighting") as Control;
         return g;
@@ -281,7 +299,9 @@ internal static class CampfireScene
     /// hitbox and the thought-bubble anchors follow the bigger body; the bubbles themselves keep their size) and faces
     /// it toward the fire. Keeps the hitbox below the option cards and off the proceed button.
     /// </summary>
-    private static void PlaceMate(NRestSiteRoom room, NRestSiteCharacter c, Vector2 feet, bool left, Geometry geo, List<Action> undo)
+    private static bool _outChecked;
+
+    private static List<Node2D> PlaceMate(NRestSiteRoom room, NRestSiteCharacter c, Vector2 feet, bool left, Geometry geo, List<Action> undo)
     {
         float k = VisualsConfig.CampfireMateScale > 0.05f ? VisualsConfig.CampfireMateScale : 1f;
         Vector2 oldPos = c.GlobalPosition;
@@ -322,18 +342,31 @@ internal static class CampfireScene
             controlRoot.Position *= k;
         }
         c.GlobalPosition = feet;
+        KeepClear(c, geo);
+        return scaled.Select(x => x.n).OfType<Node2D>().ToList();
+    }
 
-        // Keep clear of the UI: the hitbox (about the body) under the cards, the right one left of the proceed button.
-        if (controlRoot != null && c.GetNodeOrNull<Control>("%Hitbox") is Control hit)
-        {
-            Rect2 r = hit.GetGlobalRect();
-            float margin = 8f;
-            if (geo.Choices is Rect2 ch && r.Position.Y < ch.End.Y + margin && r.End.X > ch.Position.X && r.Position.X < ch.End.X)
-                c.GlobalPosition += new Vector2(0f, ch.End.Y + margin - r.Position.Y);
-            r = hit.GetGlobalRect();
-            if (geo.Proceed is Rect2 pr && pr.Size.X > 1f && r.Intersects(pr))
-                c.GlobalPosition += new Vector2(pr.Position.X - margin - r.End.X, 0f);
-        }
+    /// <summary>Keeps a 小弟's hitbox (about the body) under the option cards and off the proceed button (if visible).</summary>
+    private static void KeepClear(NRestSiteCharacter c, Geometry geo)
+    {
+        if (c.GetNodeOrNull<Control>("%Hitbox") is not Control hit) return;
+        float margin = 8f;
+        Rect2 r = ScreenRect(hit);
+        if (geo.Choices is Rect2 ch && r.Position.Y < ch.End.Y + margin && r.End.X > ch.Position.X && r.Position.X < ch.End.X)
+            c.GlobalPosition += new Vector2(0f, ch.End.Y + margin - r.Position.Y);
+        r = ScreenRect(hit);
+        if (geo.Proceed is Rect2 pr && pr.Size.X > 1f && r.Intersects(pr))
+            c.GlobalPosition += new Vector2(pr.Position.X - margin - r.End.X, 0f);
+    }
+
+    /// <summary>A control's rect on screen from its four transformed corners (correct under a mirrored parent).</summary>
+    private static Rect2 ScreenRect(Control c)
+    {
+        Transform2D t = c.GetGlobalTransform();
+        Vector2 sz = c.Size;
+        Vector2[] p = { t * Vector2.Zero, t * new Vector2(sz.X, 0f), t * new Vector2(0f, sz.Y), t * sz };
+        Vector2 min = new(p.Min(v => v.X), p.Min(v => v.Y)), max = new(p.Max(v => v.X), p.Max(v => v.Y));
+        return new Rect2(min, max - min);
     }
 
     // ------------------------------------------------------------------ 老大's stretcher
@@ -523,13 +556,13 @@ internal static class CampfireScene
             StretcherSpireMod.Note($"campfire [{when}]: 老大 body global {t.Origin} scale {t.Scale} bounds {bp}/{bs} anim {body.SpineAnimation.GetCurrentAnimationName()} visible={body.IsVisibleInTree()}");
         }
         if (GodotObject.IsInstanceValid(bossChar) && bossChar.GetNodeOrNull<Control>("%Hitbox") is Control bh)
-            StretcherSpireMod.Note($"campfire [{when}]: 老大 seat moved to {bossChar.GlobalPosition}, hitbox {R(bh.GetGlobalRect())}");
+            StretcherSpireMod.Note($"campfire [{when}]: 老大 seat moved to {bossChar.GlobalPosition}, hitbox {R(ScreenRect(bh))}");
         int i = 0;
         foreach (NRestSiteCharacter m in mates)
         {
             string name = i++ == 0 ? "前担" : "后担";
             if (!GodotObject.IsInstanceValid(m)) continue;
-            Rect2? hit = m.GetNodeOrNull<Control>("%Hitbox")?.GetGlobalRect();
+            Rect2? hit = m.GetNodeOrNull<Control>("%Hitbox") is Control hb ? ScreenRect(hb) : null;
             bool overCards = hit is Rect2 h && geo.Choices is Rect2 c && h.Intersects(c);
             bool overProceed = hit is Rect2 h2 && geo.Proceed is Rect2 p && p.Size.X > 1f && h2.Intersects(p);
             StretcherSpireMod.Note($"campfire [{when}]: {name} at {m.GlobalPosition} scale {m.GetGlobalTransform().Scale}, hitbox {R(hit)}"
