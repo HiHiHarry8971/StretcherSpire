@@ -76,7 +76,11 @@ internal static class StretcherVisuals
     internal static void OnLayout(List<NCreature> nodes, float scaling, bool fullyCenterPlayers)
     {
         VisualsConfig.Refresh();
+        foreach (Slot old in Slots.Values)
+            try { Reset(old); } catch { }
         Clear();
+        if (!Team.Active)
+            return;
         _nodes = nodes.Where(n => n != null).ToList();
         _scaling = scaling <= 0.01f ? 1f : scaling;
         _center = fullyCenterPlayers;
@@ -85,6 +89,13 @@ internal static class StretcherVisuals
             if (n.Entity.IsPlayer)
             {
                 Node2D? body = n.Body;
+                try
+                {
+                    var (bp, bs) = BoundsRect(n.Visuals);
+                    StretcherSpireMod.Note($"visuals: {n.Entity.Player?.Character.Id.Entry}#{n.Entity.Player?.NetId} pos {n.Position}, bounds {bp} size {bs}, "
+                        + $"visuals scale {n.Visuals.Scale}, body pos {body?.Position} rot {body?.Rotation}, scaling {scaling}");
+                }
+                catch { }
                 Slots[n.GetInstanceId()] = new Slot
                 {
                     Node = n,
@@ -164,11 +175,19 @@ internal static class StretcherVisuals
 
         float xFront = players.Max(s => s.OrigPos.X) + VisualsConfig.FormationOffsetX;
         float y = players.Max(s => s.OrigPos.Y) + VisualsConfig.FormationOffsetY;
-        float xBoss = xFront - dF, xBack = xBoss - dK;
         float leftEdge = -960f / _scaling + VisualsConfig.LeftMargin;
-        if (xBack - wK * 0.5f < leftEdge)
+        float need = leftEdge - (xFront - dF - dK - wK * 0.5f);
+        if (need > 0)
         {
-            StretcherSpireMod.Note($"visuals: formation does not fit (后担 left edge {xBack - wK * 0.5f:0} < {leftEdge:0}), original positions kept");
+            // Move the whole row toward the centre, but not past the game's own limit for the front-most player.
+            float limit = -(150f + wF * 0.5f) + VisualsConfig.FormationOffsetX;
+            xFront = Math.Min(xFront + need, Math.Max(xFront, limit));
+        }
+        float xBoss = xFront - dF, xBack = xBoss - dK;
+        if (xBack - wK * 0.5f < leftEdge - 0.5f)
+        {
+            StretcherSpireMod.Note($"visuals: formation does not fit (后担 left edge {xBack - wK * 0.5f:0} < {leftEdge:0}; widths 老大 {wB:0} 前担 {wF:0} 后担 {wK:0}, "
+                + $"distances {dF:0}/{dK:0}, scaling {_scaling:0.00}); original positions kept. Lower bearer_distance / bearer_gap or left_margin in visuals.txt");
             return;
         }
 
@@ -236,9 +255,7 @@ internal static class StretcherVisuals
             return;
 
         NCreatureVisuals visuals = s.Node.Visuals;
-        Control? bounds = visuals.Bounds;
-        Vector2 bPos = bounds?.Position ?? new Vector2(-100f, -300f);
-        Vector2 bSize = bounds?.Size ?? new Vector2(200f, 300f);
+        var (bPos, bSize) = BoundsRect(visuals);
         if (bSize.X < 1f || bSize.Y < 1f) { bPos = new Vector2(-100f, -300f); bSize = new Vector2(200f, 300f); }
         float cx = bPos.X + bSize.X * 0.5f, cy = bPos.Y + bSize.Y * 0.5f, bottom = bPos.Y + bSize.Y;
         float scale = Math.Abs(visuals.Scale.X) > 0.01f ? Math.Abs(visuals.Scale.X) : 1f;
@@ -287,6 +304,18 @@ internal static class StretcherVisuals
             visuals.MoveChild(front, 1);
         s.Back = back;
         s.Front = front;
+    }
+
+    /// <summary>The hitbox bounds (the game's %Bounds control) as a rectangle in the visuals node's own space.</summary>
+    private static (Vector2 pos, Vector2 size) BoundsRect(NCreatureVisuals visuals)
+    {
+        Control? b = visuals.Bounds;
+        if (b == null || !GodotObject.IsInstanceValid(b))
+            return (new Vector2(-100f, -300f), new Vector2(200f, 300f));
+        Transform2D g = b.GetGlobalTransform();
+        Vector2 tl = visuals.ToLocal(g * Vector2.Zero), br = visuals.ToLocal(g * b.Size);
+        Vector2 pos = new(Math.Min(tl.X, br.X), Math.Min(tl.Y, br.Y));
+        return (pos, new Vector2(Math.Abs(br.X - tl.X), Math.Abs(br.Y - tl.Y)));
     }
 
     private static Slot? SlotOf(NCreature node)

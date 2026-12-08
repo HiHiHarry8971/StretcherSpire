@@ -19,13 +19,15 @@
 - 担架太高或太低：`carry_height`（抬着的）、`ground_height`（地上的）。
 - 两个抬担架的离得太远或太近：`bearer_gap`（负数靠拢），或直接写 `bearer_distance`。
 - 整队太靠左或太靠右：`formation_offset_x/y`。
+- 进战斗后还是原版站位：看日志里有没有 `formation does not fit`，有就把 `bearer_distance` 写小一点（例如 200），或把 `left_margin` 改成 0。
 - 倒下的人：游戏自带的死亡姿势如果没躺平，调 `fallen_rotation`、`fallen_offset_x/y`、`fallen_lift`。
 - 担架本身：`cloth_length`、`pole_width`、`pole_extra`、`stretcher_scale`、各个 `*_color`。
-- 日志 `%APPDATA%\SlayTheSpire2\StretcherSpire\spike.log` 里有 `visuals:` 开头的行：读到的设置、阵型坐标、出错时回到原版的原因。
+- 日志 `%APPDATA%\SlayTheSpire2\StretcherSpire\spike.log` 里有 `visuals:` 开头的行：读到的设置、每个人的位置和大小（bounds）、阵型坐标、出错时回到原版的原因。
 
 ## 要发的截图
 1. 普通战斗刚开始时的整队（担架阵型）。
 2. 选择队友为目标时（例如拿着能给队友用的牌，鼠标悬停在队友上）。
 3. 队友倒下后躺在地上担架上的样子（**最重要**：游戏自带的死亡姿势是什么样我看不到，要靠这张图来定 `fallen_rotation`）。
 4. 打赢后复活那一刻之后的样子（担架应已撤掉）。
+   已知：阵型里如果是抬担架的人倒下，他会躺在自己原地的地上担架里，老大那副担架的杆子仍然伸到他那里，这一版先这样。
 5. 如果有问题，附上 spike.log 里 `visuals:` 开头的几行，以及你改过的 visuals.txt 数值。

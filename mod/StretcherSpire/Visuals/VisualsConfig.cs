@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Godot;
 
 namespace StretcherSpire.VisualArt;
@@ -112,6 +113,7 @@ internal static class VisualsConfig
                 return false;
             _stamp = stamp;
             _loadedOnce = true;
+            RestoreDefaults();
             if (stamp == DateTime.MinValue)
             {
                 StretcherSpireMod.Note("visuals: no visuals.txt, defaults used");
@@ -138,6 +140,22 @@ internal static class VisualsConfig
             StretcherSpireMod.Note("visuals: reading visuals.txt failed, keeping previous values: " + e.Message);
             return false;
         }
+    }
+
+    private static Dictionary<System.Reflection.FieldInfo, object?>? _defaults;
+
+    // A line removed from the file goes back to its default instead of keeping the last value read.
+    private static void RestoreDefaults()
+    {
+        var fields = typeof(VisualsConfig).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            .Where(f => !f.Name.StartsWith("_") && !f.IsInitOnly && !f.IsLiteral && (f.FieldType == typeof(bool) || f.FieldType == typeof(float) || f.FieldType == typeof(Color)));
+        if (_defaults == null)
+        {
+            _defaults = fields.ToDictionary(f => f, f => f.GetValue(null));
+            return;
+        }
+        foreach (var (f, v) in _defaults)
+            f.SetValue(null, v);
     }
 
     private static string On(bool b) => b ? "on" : "off";
