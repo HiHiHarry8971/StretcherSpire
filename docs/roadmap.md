@@ -81,7 +81,7 @@
 ## 6. 画面（最后再定）
 
 - [~] 战斗站位改成担架队形（0.0.11，用代码画，位置在 mod 目录 `visuals.txt` 里调，测法见 [test-visuals.md](test-visuals.md)）
-- [~] 火堆换成担架队的新场景：老大躺担架睡觉流口水、小弟扇风（0.0.12，用代码画，没进游戏测，测法见 [test-campfire.md](test-campfire.md)，概念图在 `docs/art/`）
+- [~] 火堆换成担架队的新场景：按仰拍分镜的 C 版，两个小弟原版坐姿在前，老大盖被子躺在火堆后的担架上（0.0.15，没进游戏测，分镜见 [campfire-storyboard.md](campfire-storyboard.md)，测法见 [test-campfire.md](test-campfire.md)）
 - [~] 小弟倒下躺担架（0.0.11，同上；规则见 [fallen-teammate.md](fallen-teammate.md)）
 
 - [ ] 人物动作：现在抬担架、躺担架都是直接搬用原来的战斗动作，看着有点怪；以后小改动作（姿势、朝向、握杆）
