@@ -72,3 +72,35 @@
 ## 未确认项
 - 多人玩家面板（NMultiplayerPlayerState / NHealthBar）以及顶栏在死亡时是否有额外视觉表现（例如灰化），C# 中未找到，可能在 .tscn 或 NHealthBar 内部。
 - `SetReadyToBeginEnemyTurn` 要求 `PlayersReadyToBeginEnemyTurn.Count == Players.Count`，死者如何发送 ReadyToBeginEnemyTurnAction 未细查（推测由 EndTurn 自动流程代发）。
+
+## 5. 做“躺担架”需要动哪里（只调查，本轮不写画面代码）
+
+已定方向：倒下的小弟躺在担架上，由别人抬着，保持原版画风。下面是读代码得出的落点，均为 `.local/decomp/full/` 下的文件。
+
+### 人物的画面节点
+- `CharacterModel.CreateVisuals()`（CharacterModel.cs 约 269 行）加载 `res://scenes/creature_visuals/<id>.tscn`，得到 `NCreatureVisuals`（Node2D，`MegaCrit.Sts2.Core.Nodes.Combat/NCreatureVisuals.cs`）。
+- 真正的身体是场景里的 `%Visuals` SpineSprite，代码里通过 `Body`、`SpineBody` 取到。
+- 可以播任意动画（`SetAnimation(name, loop, track)`），也可以用 `MegaBone.SetRotation` 单独转骨骼。
+- 游戏代码会改 `Visuals` 的 Position、Scale、Modulate（`AnimShake` 会把 Position 归零），但不改 Rotation。所以“躺下”的旋转或偏移最好做在 Body 上，或在外面包一层 Node2D。
+- 代码里引用到的玩家动画只有 `idle_loop`、`low_health_loop`、`relaxed_loop`、`die`、`hurt`、`attack`、`cast`（另有各角色专属动画），没有 revive、躺、睡之类的动画。完整名单要解包资源才能确认（未确认）。
+- 游戏资源里没有担架、床一类的贴图，**担架要自己画一张 Sprite2D**。人物躺姿可以直接用现成的 `die` 动画末帧。
+
+### 战斗里的站位
+- 玩家节点挂在 `NCombatRoom` 的 `%AllyContainer` 下，由 `NCombatRoom.PositionPlayersAndPets`（public static，约 567 行）在建场景时排一次，之后不再自动排。
+- 3 人时排成 2 列：前排是老大和队友 1，后排是队友 2，后排上移 120、整体变暗（`Visuals.Modulate` 0.5 灰）。
+- `NCreature` 是 Control，可以随时改 `Position` 或用 Tween 移动；血条、意图、充能球都在它的子树里，会跟着走。改完调 `NCombatRoom.UpdateCreatureNavigation()`（约 810 行），重建手柄的焦点顺序。
+- 倒下后节点不会被移除（见第 1 节），所以担架可以加在死者的 `NCreature.Visuals` 下，放在 Body 下方。时机是等 `DeathAnimationTask` 完成之后。
+- 抬担架的人：把活着的队友 Tween 到担架两端。如果抬担架的是后排那位，要把他的 Modulate 恢复成白色。
+- 复活时游戏调用 `NCreature.StartReviveAnim`：这里要拆掉担架、恢复 Body 的变换，再把队友移回原位（或重跑一次 `PositionPlayersAndPets`）。
+
+### 战斗外
+- 正常情况下死者打赢就以 1 HP 复活，战斗外不会是死人。另外，多人模式下战斗外的致死会被 `KillWithoutCheckingWinCondition` 改成留 1 HP（见第 3 节）；只有带 `force` 参数的击杀例外，哪些效果会这样未确认。所以战斗外的担架基本用不上，只需按 `player.Creature.IsDead` 留一个兜底。
+- 火堆：`NRestSiteRoom._Ready`（约 308 行）有 4 个固定位置 `Character_1..4`，奇数下标的角色镜像翻转，动画随幕切换（`overgrowth_loop` / `hive_loop` / `glory_loop`）。按 Player 取节点用 `GetCharacterForPlayer`（约 559 行）。
+- 火堆有现成写法可以照搬：`NGameOverScreen`（约 999–1015 行）在火堆死亡时，先把 `NRestSiteCharacter` 隐藏，再在原位放一个 `CreateVisuals()` 并播 `die`。
+- 商店：`NMerchantRoom.AfterRoomIsLoaded`（约 210 行）摆放 `NMerchantCharacter`，可以用 `PlayerVisuals` 列表取到，`PlayAnimation(anim, loop)` 播动画。
+- 地图：多人普通模式的地图上没有角色标记（`NMapMarker.Initialize`）。普通事件里也看不到玩家立绘（没有逐个事件核对）。
+
+### 多人玩家面板
+- `NRun.Instance.GlobalUi.MultiplayerPlayerContainer`（`NMultiplayerPlayerStateContainer`）在遗物栏下方，每位玩家一行 `NMultiplayerPlayerState`（Control）。没有按 Player 取节点的公开方法，只能 `GetChildren().OfType<NMultiplayerPlayerState>()` 再按 `.Player` 匹配。
+- 可以仿照断线提示 `%DisconnectedIndicator`（一个 TextureRect）加一个“躺担架”小图标，监听 `Creature.Died` 和 `Revived` 切换显示。现成可用的图有 `res://images/ui/emote/skull.png`。
+- 0.0.10 的说话气泡在看不到身体时（事件、商店、地图）就从这一行旁边冒出来。

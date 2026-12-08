@@ -189,6 +189,7 @@ internal static class TeammateEvents
                 if (t.IsFaulted) { StretcherSpireMod.Note($"#{mate.NetId} event {ev.Id.Entry}: option failed: " + t.Exception?.GetBaseException().Message); return; }
             }
             StretcherSpireMod.Note($"#{mate.NetId} event {ev.Id.Entry}: option done{(ev.IsFinished ? ", event finished" : "")}");
+            Banter.Say("mate_event", actor: mate);
         }
         StretcherSpireMod.Note($"#{mate.NetId} event {ev.Id.Entry}: {MaxSteps} options, teammate stops");
     }

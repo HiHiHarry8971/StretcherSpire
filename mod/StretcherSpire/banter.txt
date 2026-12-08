@@ -3,7 +3,7 @@
 #   谁 = 前担 或 后担。第二组是另一位小弟的接话（一来一回）。
 #   同一时机写多行，随机挑一行说。
 #   富文本：[jitter]…[/jitter]  [sine]…[/sine]  [gold]…[/gold]  [red] [blue] [green] [orange] [purple] [aqua]
-# 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat
+# 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat，以及下面 v1 的全部 mate_*
 # 其余时机暂未接，写在这里备用。
 
 party_start | 前担 | 担架已就位，老大请上座！ | 后担 | 起——驾——
@@ -33,3 +33,20 @@ elite_pick | 前担 | 老大要打[gold]精英[/gold]？抬稳了！
 boss_start | 前担 | [gold]Boss[/gold] 来了，老大坐稳！
 victory | 前担 | [jitter]老大威武！老大登顶！[/jitter] | 后担 | 担架的一小步，老大的一大步。
 defeat | 后担 | 是担架的错，不是老大的错。 | 前担 | 下把抬得更稳。
+
+# ---- 台词库 v1：小弟自己的决定、倒下（已批）----
+# 谁还可以写“自己”（这件事说的那位小弟）和“另一个”（另一位小弟）。
+# 写前担/后担的行，只在这位小弟自己做了这件事时才说。
+mate_event | 前担 | 老大，小的替您先尝过了，没毒。
+mate_event | 后担 | 这个坑，我替老大踩过了。
+mate_card | 前担 | 新牌到手，专为老大定制！
+mate_card | 后担 | 凑合，总比[gold]打击[/gold]强。
+mate_skip_card | 后担 | 不拿了，手要留着抬担架。
+mate_rest | 前担 | 小的先眯一会儿，老大先请。
+mate_smith | 后担 | 叮叮当当，老大别嫌吵。
+mate_shop | 前担 | 记小的账上，算孝敬老大的。
+mate_shop | 后担 | 放心，花的是我自己的[gold]金币[/gold]。
+mate_potion | 后担 | 这口[gold]药水[/gold]，替老大试过了。
+mate_down | 自己 | 老大……担架……交给你了…… | 另一个 | [jitter]担架少了一角！[/jitter]
+mate_down | 自己 | 老大……担架……交给你了…… | 另一个 | 一个人也抬得动！……大概。
+mate_back | 自己 | 小的回来了，老大想我没？

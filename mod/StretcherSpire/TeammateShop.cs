@@ -87,7 +87,7 @@ internal static class TeammateShop
                 bool ok = !t.IsFaulted && t.Result;
                 StretcherSpireMod.Note($"#{mate.NetId} shop: {label} → {(ok ? $"bought, gold {gold} → {mate.Gold}" : "failed" + (t.IsFaulted ? ": " + t.Exception?.GetBaseException().Message : ""))}");
                 // as upstream: after a purchase the situation changed and failed entries may be tried again
-                if (ok) { failed.Clear(); bought++; } else failed.Add(chosen);
+                if (ok) { failed.Clear(); bought++; Banter.Say("mate_shop", actor: mate); } else failed.Add(chosen);
             }
         }
         StretcherSpireMod.Note($"#{mate.NetId} shop done: {bought} bought, gold {mate.Gold}, deck {mate.Deck.Cards.Count} cards");
