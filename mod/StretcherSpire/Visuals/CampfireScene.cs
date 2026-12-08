@@ -193,6 +193,7 @@ internal static class CampfireScene
                 if (!lit && !_outChecked && GodotObject.IsInstanceValid(room))
                 {
                     _outChecked = true;
+                    Banter.CampfireOut();   // 火熄了 (台词库 v2)
                     room.GetTree().CreateTimer(1.5).Timeout += () =>
                     {
                         try
@@ -219,6 +220,7 @@ internal static class CampfireScene
             StretcherSpireMod.Note($"campfire: scene built (C): fire {geo.Fire} ({geo.FireSource}), stretcher ground {ground} scale {s:0.##}, head {headGlobal}, "
                 + $"mates {targets.Count}/{mates.Count}, lighting {(lighting == null ? "not found" : "found")}, die {(body.SpineAnimation.GetCurrentAnimationName() ?? "?")}");
             Describe("built", room, geo, back, body, bossChar, targets.Select(t => t.c));
+            Banter.CampfireBuilt(room, VisualsConfig.CampfireZzz, VisualsConfig.CampfireDrool && VisualsConfig.CampfireBucket);   // 打呼噜, 口水桶 (台词库 v2)
             var bodyRef = body;
             var bossRef = bossChar;
             var mateRefs = targets.Select(t => t.c).ToList();

@@ -104,8 +104,8 @@ internal static class FollowMapVote
         finally { _inside = false; }
         try
         {
-            if (RunManager.Instance.DebugOnlyGetState()?.Map?.GetPoint(destination.Value.coord)?.PointType == MegaCrit.Sts2.Core.Map.MapPointType.Elite)
-                Banter.Say("elite_pick", overlay: true);
+            if (RunManager.Instance.DebugOnlyGetState()?.Map?.GetPoint(destination.Value.coord)?.PointType is { } type)
+                Banter.OnMapVote(type);   // elite_pick, route_* (台词库 v2)
         }
         catch (Exception e) { StretcherSpireMod.Note("banter elite_pick failed: " + e.Message); }
     }
@@ -395,6 +395,7 @@ internal static class DeadBossTurnPass
         {
             await Cmd.Wait(0.6f);
             await Tactics.Decide(cs);   // asks once per combat, before the teammates' first move
+            Banter.Opening(cs);         // opening line (台词库 v2), round 1 only, after the tactic line
             tactic = Tactics.Effective(cs);
             if (!Switches.Combat)
                 StretcherSpireMod.Note("teammates sit this turn out (switch combat=off)");

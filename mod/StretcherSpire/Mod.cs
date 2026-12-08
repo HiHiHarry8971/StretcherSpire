@@ -33,7 +33,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.17) ----");
+            Note("---- loaded (spike 0.0.18) ----");
             Switches.Load(Path.GetDirectoryName(LogPath)!);
             Banter.Load();
             // Patch class by class, so one failing patch does not stop the others.
@@ -88,7 +88,11 @@ public static class StretcherSpireMod
         });
         CombatManager.Instance.AboutToSwitchToEnemyTurn += _ => Safe("AboutToSwitchToEnemyTurn", DeadBossTurnPass.OnTurnOver);
         CombatManager.Instance.TurnEnded += _ => Safe("TurnEnded", DeadBossTurnPass.OnTurnOver);
-        CombatManager.Instance.CombatWon += _ => Safe("CombatWon", () => Note("combat WON"));
+        CombatManager.Instance.CombatWon += room => Safe("CombatWon", () =>
+        {
+            Note("combat WON");
+            Banter.OnCombatWon(room);
+        });
         CombatManager.Instance.CombatEnded += _ => Safe("CombatEnded", () =>
         {
             DeadBossTurnPass.OnCombatOver();

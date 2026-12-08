@@ -4,8 +4,10 @@
 #   同一时机写多行，随机挑一行说。
 #   富文本：[jitter]…[/jitter]  [sine]…[/sine]  [gold]…[/gold]  [red] [blue] [green] [orange] [purple] [aqua]
 # 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat
-#   elite_pick infinite leave_lethal shop_remove idle（0.0.17），下面 v1 的全部 mate_*，宝箱和队友角色（char_*）。
+#   elite_pick infinite leave_lethal shop_remove idle（0.0.17），下面 v1 的全部 mate_*，宝箱和队友角色（char_*），
+#   以及台词库 v2 里除下面几个以外的全部时机（0.0.18）。
 # 还没接（要先定义）：misplay mate_good_play。
+# 还没接（台词库 v2，钩子没查到或要手写表）：relic_cursed event_gamble event_gamble_lose shop_pricey lethal_intent swap_talk。
 
 party_start | 前担 | 担架已就位，老大请上座！ | 后担 | 起——驾——
 party_start | 前担 | 老大只管躺，尖塔我们扛。
@@ -56,9 +58,9 @@ mate_back | 自己 | 小的回来了，老大想我没？
 tactic_first | 前担 | 老大先手，天下我有！
 tactic_kill | 后担 | 血给您削到一丝，留着您来收。
 tactic_drool | 前担 | 收到！老大安心流，小的们全包了。 | 后担 | 口水别滴我头上就行。
-treasure_slip | 后担 | 哎呦，手滑！
-treasure_slip | 后担 | 这手……它自己动的！
-treasure_slip | 后担 | 不是我要抢，是这遗物在喊我。
+treasure_slip | 后担 | 哎呦，手滑！ | 前担 | 后担！手给我收回去！
+treasure_slip | 后担 | 这手……它自己动的！ | 前担 | 后担！手给我收回去！
+treasure_slip | 后担 | 不是我要抢，是这遗物在喊我。 | 前担 | 后担！手给我收回去！
 
 # ---- 宝箱（docs/danjia-voice.md：宝箱：老大先挑）----
 treasure_wait | 前担 | 老大先挑，小的们捡剩下的。
@@ -73,3 +75,129 @@ char_DEFECT | 后担 | 通电完毕，老大请看！
 char_NECROBINDER | 前担 | [gold]奥斯提[/gold]，给老大鞠躬。
 char_REGENT | 后担 | [gold]辉星[/gold]为老大闪耀。
 char_REGENT | 后担 | 储君……脆是脆了点……
+
+# ---- 台词库 v2（docs/danjia-voice.md，已批 2026-12-08）----
+# 老大倒下、复活（里程碑）
+laoda_down | 前担 | [jitter]老大倒了！[/jitter] | 后担 | 担架终于用上了。
+laoda_back | 前担 | 老大醒了！老大威武！
+laoda_back | 后担 | 睡得挺香，口水都干了。
+# 原文没写是谁说的，先给前担
+laoda_back | 前担 | 老大躺着也能赢。
+# 最后一个小弟倒下（代替 mate_down，里程碑）
+mate_down_last | 自己 | 老大，接下来靠您了。
+
+# 地图和选路线（每幕 1 次）
+route_unknown | 前担 | 问号！老大的运气来了！ | 后担 | 上次的问号是个坑。
+route_shop | 后担 | 老大，先摸摸钱包。
+route_shop | 后担 | 逛街可以，别乱买。
+route_rest | 前担 | 前面有火，老大能睡了！
+route_treasure | 前担 | 宝箱！老大先挑！
+route_elite_again | 后担 | 又打[gold]精英[/gold]？担架不包修。
+map_idle | 后担 | 老大，路是要走的。
+# 没接（和 formation 只用一个，用的是 formation）
+swap_talk | 后担 | 你那头抬高了。 | 前担 | 老大头高脚低才舒服！
+
+# 进下一幕
+act_start | 前担 | 下一幕！老大接着躺！ | 后担 | 楼越高，担架越沉。
+act_final | 后担 | 最后一段了，抬稳。
+
+# 进出房间
+elite_start | 前担 | [jitter]精英！抬稳了！[/jitter]
+elite_start | 后担 | 掉[gold]遗物[/gold]的那种，打。
+monster_start | 前担 | 小怪而已，老大躺着看。
+monster_start | 后担 | 又来送卡牌的。
+event_enter | 后担 | 看着就有坑。
+event_enter | 后担 | 这地方，阴气很重。
+shop_enter | 前担 | 老板，最贵的给老大！ | 后担 | 先看价签再说话。
+shop_broke | 后担 | 老大，咱就看看。 | 前担 | 老大不买，是给店家面子！
+treasure_enter | 前担 | 开箱！老大欧气满满！
+treasure_open | 前担 | 开光了！老大请过目。
+rest_enter | 前担 | 到家了，老大歇歇。
+combat_clean | 前担 | 老大毫发无伤！
+combat_clean | 前担 | 一根头发都没少！
+shop_leave_none | 后担 | 只看不买，老大懂行。
+
+# 奖励
+relic | 前担 | 新[gold]遗物[/gold]！老大更闪了！
+relic | 后担 | 又多一件要我扛的。
+relic_rare | 前担 | 稀世珍宝！配得上老大！
+# 没接（要手写一张带坏处的遗物表）
+relic_cursed | 后担 | 好东西，就是有点咬手。
+mate_relic | 后担 | 这件我先替老大扛着。
+mate_relic | 前担 | 小的戴着，给老大挡灾！
+card_rare | 前担 | [gold]稀有[/gold]！老大天选之人！
+card | 前担 | 好眼光！这牌配老大。
+card | 后担 | 卡组又厚了一点。
+potion_full | 后担 | [gold]药水[/gold]满了，喝一瓶？ | 前担 | 老大的药柜装不下了！
+gold | 前担 | [gold]金币[/gold]入库，老大首富！
+heavy_deck | 后担 | 卡组太厚，担架都弯了。
+skip_card | 前担 | 老大眼光高，看不上！
+potion | 后担 | 慢点喝，别呛着。
+
+# 事件
+event_hp_cost | 后担 | 拿血换的，老大真舍得。 | 前担 | 老大的血，值这个价！
+event_heal | 前担 | 老大回血了，气色真好！
+event_curse | 后担 | 老大，这东西甩不掉。
+event_nothing | 后担 | 白跑一趟，风景不错。
+# 没接（要手写一张“事件 → 赌博”的表）
+event_gamble | 后担 | 这叫概率，不叫赌。
+event_gamble_lose | 后担 | 庄家永远赢。
+event_gamble_lose | 前担 | 老大让着它的！
+
+# 商店
+shop_buy | 前担 | 老大出手，全场包了！
+shop_buy | 前担 | 记账？老大从不记账！
+shop_remove | 前担 | 又瘦一张，老大更精了！
+shop_hoard | 后担 | [gold]金币[/gold]是留着下辈子花？
+# 没接（鼠标停留的钩子没查）
+shop_pricey | 后担 | 这价格，够抬十年担架。
+
+# 战斗：开场
+crowd | 前担 | 人多？老大一个打一群！ | 后担 | 排好队，挨个领人头。
+formation | 后担 | 前面的，步子小点。 | 前担 | 老大头高脚低才舒服！
+long_fight | 后担 | 这仗打得，担架都包浆了。
+
+# 战斗：老大出牌
+combo | 前担 | [jitter]连招！连招！[/jitter] | 后担 | 手速比我抬得快。
+overkill | 后担 | 人家早倒了，老大。 | 前担 | 补刀也要补得漂亮！
+big_hit | 前担 | 这一下，石头都得裂！
+big_draw | 后担 | 老大摸牌摸到手软。
+shuffle | 前担 | 洗牌！老大重开一局！
+kill_elite | 前担 | [gold]精英[/gold]倒了！老大威武！
+
+# 战斗：防御、debuff、状态牌、诅咒
+block_wasted | 后担 | 格了个寂寞。
+debuff_vuln | 前担 | 谁敢给老大上[gold]易伤[/gold]！
+debuff_weak | 后担 | [gold]虚弱[/gold]？老大本来就躺着。
+status_card | 后担 | 老大牌堆里进垃圾了。
+curse | 前担 | [gold]诅咒[/gold]？老大百毒不侵！ | 后担 | 这张，删不掉的那种。
+
+# 战斗：意图、受伤、Boss
+# 没接（三人局里敌人打谁不好算，和 big_intent 一起再定）
+lethal_intent | 后担 | 这下真得有人垫背了。
+hurt | 前担 | 谁打的老大！站出来！
+hurt | 后担 | 这下算我的。
+boss_start | 后担 | 这个大块头，比老大还沉。
+boss_half | 前担 | 老大，它急了！ | 后担 | 它肯定还有第二管血。
+boss_kill | 前担 | [jitter][gold]Boss[/gold] 倒了！老大威武！[/jitter] | 后担 | 收工，抬回去。
+
+# 血量
+hp_half | 前担 | 老大，血条在闪了！
+hp_low | 前担 | [jitter]护驾！老大残血！[/jitter] | 后担 | 抬快点，别颠着老大。
+max_hp_up | 前担 | 老大的血条又长了！
+bump | 自己 | 颠着老大了，我的错。
+
+# 胜利和失败
+victory | 后担 | 通关了，老大可以醒了。 | 前担 | 老大躺赢，史书留名！
+defeat | 前担 | 老大没输，是塔输了！ | 后担 | 下把换我抬头。
+defeat_early | 后担 | 第一幕……就当热身。
+
+# 发呆
+idle_long | 后担 | 老大睡着了，小声点。 | 前担 | 老大在下一盘大棋！
+
+# 营火（campfire-storyboard §9）
+campfire_snore | 后担 | 这呼噜，比 [gold]Boss[/gold] 还响。
+campfire_snore | 前担 | 嘘——老大在梦里打 [gold]Boss[/gold]！
+campfire_drool | 后担 | 第三桶了。
+campfire_fire_out | 前担 | 火灭了，老大的气场还亮着！
+rest | 后担 | 老大流口水的样子，像极了智慧。

@@ -36,14 +36,17 @@ namespace StretcherSpire;
 /// Boss) are kept 3 s apart by queueing. Per-turn and per-combat caps (0.0.17, docs/banter-ideas.md §3) are kept here.
 /// Every failure is logged and swallowed.
 /// </summary>
-internal static class Banter
+internal static partial class Banter
 {
     private sealed record Row(string Trigger, (int Mate, string Text)[] Parts);
 
     // speaker codes: 0 = 前担, 1 = 后担, Self = the teammate the trigger is about, Other = the other teammate
     private const int Self = -2, Other = -3;
     private const double Cooldown = 8.0, ActionWindow = 1.0, ReplyDelay = 2.2, Seconds = 3.0, MilestoneGap = 3.0;
-    private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back", "tactic_first", "tactic_kill", "tactic_drool", "treasure_slip", "treasure_boss_win", "treasure_mate_win" };
+    private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back", "tactic_first", "tactic_kill", "tactic_drool", "treasure_slip", "treasure_boss_win", "treasure_mate_win",
+        "laoda_down", "laoda_back", "mate_down_last", "defeat_early" };
+    /// <summary>Kill-moment triggers: they share their own 1 s window so block/hurt of the same card cannot crowd them out.</summary>
+    private static readonly HashSet<string> KillLike = new() { "kill", "kill_elite", "overkill", "big_hit" };
     /// <summary>Opening milestones, kept <see cref="MilestoneGap"/> apart (a later one waits; character lines "char_*" too).</summary>
     private static readonly HashSet<string> Spaced = new() { "party_start", "boss_start", "tactic_first", "tactic_kill", "tactic_drool" };
     private static bool IsMilestone(string t) => Milestones.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal);
@@ -115,6 +118,7 @@ internal static class Banter
                 double wait = _nextMilestoneAt - now;
                 _nextMilestoneAt += MilestoneGap;
                 StretcherSpireMod.Note($"banter [{trigger}] waits {wait:F1} s after the previous milestone");
+                _openingTaken = true;
                 _ = Later(wait, () => SayCore(trigger, allowDead, overlay, actor, chanceScale, queued: true));
                 return true;
             }
@@ -122,7 +126,7 @@ internal static class Banter
             {
                 // one roll per action (one card can fire several hooks); kill has its own window so the frequent
                 // triggers of the same moment (block, hurt) cannot crowd it out
-                if (trigger == "kill") { if (now - _lastKill < ActionWindow) return false; _lastKill = now; }
+                if (KillLike.Contains(trigger)) { if (now - _lastKill < ActionWindow) return false; _lastKill = now; }
                 else { if (now - _lastAction < ActionWindow) return false; _lastAction = now; }
                 if (Rng.NextDouble() >= Chance * chanceScale) return false;
             }
@@ -135,6 +139,7 @@ internal static class Banter
             int first = Slot(row.Parts[0].Mate);
             if (milestone && IsSpaced(trigger)) _nextMilestoneAt = Math.Max(_nextMilestoneAt, now + MilestoneGap);
             if (!Show(mates[first], first, row.Parts[0].Text, trigger, overlay)) return false;
+            if (IsSpaced(trigger)) _openingTaken = true;
             if (row.Parts.Length > 1)
                 _ = Reply(mates, Slot(row.Parts[1].Mate), row.Parts[1].Text, trigger, row.Parts[1].Mate != Other && allowDead, overlay);
             return true;
@@ -233,6 +238,7 @@ internal static class Banter
     internal static void OnCombatSetUp()
     {
         _blockSaid = _infiniteSaid = _idleSaid = _leaveSaid = false;
+        ResetCombatV2();
         _blockThisTurn = 0;
         _cardsThisTurn = 0;
         _turn++;
@@ -243,7 +249,9 @@ internal static class Banter
         _turn++;
         _blockThisTurn = 0;
         _cardsThisTurn = 0;
+        _drawsThisTurn = 0;
         KillLeave.LeftKill = false;
+        LongFight(cs);
         _bossActiveAt = Now;
         if (cs.RoundNumber != 1 || cs.CurrentSide != CombatSide.Player || !PendingPartyStart) return;
         PendingPartyStart = false;
@@ -276,7 +284,9 @@ internal static class Banter
     /// <summary>hurt: one roll per turn, not for damage 老大 deals to 老大 (own card or own creature as dealer).</summary>
     internal static void OnHurt(Creature target, DamageResult result, Creature? dealer, CardModel? cardSource)
     {
-        if (result.UnblockedDamage <= 0 || !IsBoss(target) || target.IsDead) return;
+        if (!IsBoss(target)) { OnOtherHurt(target, result, dealer, cardSource); return; }
+        if (result.UnblockedDamage <= 0 || target.IsDead) return;
+        if (BossHpLine(target)) return;   // hp_low > hp_half > hurt: one roll for this hit
         if (dealer == target || IsBoss(dealer) || IsBoss(cardSource?.Owner)) return;
         if (_hurtTurn == _turn) return;
         _hurtTurn = _turn;
@@ -288,6 +298,11 @@ internal static class Banter
     {
         if (_endTurnTurn == _turn) return;   // 老大先请 can hold the press and send it again
         _endTurnTurn = _turn;
+        if (!_blockWastedSaid && _blockThisTurn >= BlockWastedTotal && NoEnemyAttacks(boss))
+        {
+            _blockWastedSaid = Say("block_wasted");
+            return;
+        }
         if (!_blockSaid && _blockThisTurn >= BlockTotal)
         {
             _blockSaid = Say("block");
@@ -305,6 +320,7 @@ internal static class Banter
         if (!play.IsFirstInSeries) return;
         _cardsThisTurn++;
         if (_cardsThisTurn == InfiniteCards && !_infiniteSaid) _infiniteSaid = Say("infinite");
+        else if (_cardsThisTurn == ComboCards && !_comboSaid) _comboSaid = Say("combo");
     }
 
     internal static void BossActed() => _bossActiveAt = Now;
@@ -334,7 +350,7 @@ internal static class Banter
     {
         try
         {
-            if (_idleSaid || Switches.Talk == "off") return;
+            if ((_idleSaid && _idleLongSaid) || Switches.Talk == "off") return;
             _bossActiveAt = Now;
             _ = IdleWatch(cs, _turn);
         }
@@ -348,12 +364,22 @@ internal static class Banter
             while (true)
             {
                 await Team.Delay(1.0);
-                if (turn != _turn || _idleSaid || !Team.Active || !CombatManager.Instance.IsInProgress || cs.CurrentSide != CombatSide.Player) return;
+                if (turn != _turn || (_idleSaid && _idleLongSaid) || !Team.Active || !CombatManager.Instance.IsInProgress || cs.CurrentSide != CombatSide.Player) return;
                 Player? me = cs.Players.FirstOrDefault(LocalContext.IsMe);
                 if (me == null || me.Creature.IsDead || CombatManager.Instance.IsPlayerReadyToEndTurn(me)) return;
                 if (((SceneTree)Engine.GetMainLoop()).Paused || DeadBossTurnPass.Driving) { _bossActiveAt = Now; continue; }
-                if (Now - _bossActiveAt < IdleSeconds) continue;
-                _idleSaid = Say("idle");
+                double still = Now - _bossActiveAt;
+                if (!_idleSaid)
+                {
+                    if (still < IdleSeconds) continue;
+                    _idleSaid = Say("idle");
+                    if (!_idleSaid) return;           // idle_long only follows a shown idle line
+                    continue;
+                }
+                // idle_long (台词库 v2): 老大 still does nothing after IdleLongSeconds, once per combat
+                if (_idleLongSaid) return;
+                if (still < IdleLongSeconds) continue;
+                _idleLongSaid = Say("idle_long");
                 return;
             }
         }
@@ -382,6 +408,8 @@ internal static class BanterBossRoom
                 _ = Banter.Later(2.0, () => Banter.Say("boss_start"));
         }
         catch (Exception e) { StretcherSpireMod.Note("banter boss_start failed: " + e.Message); }
+        try { Banter.OnRoomEntered(room); }
+        catch (Exception e) { StretcherSpireMod.Note("banter room entered failed: " + e.Message); }
     }
 }
 
@@ -393,10 +421,10 @@ internal static class BanterKill
         try
         {
             if (wasRemovalPrevented) return;
-            if (creature.Side == CombatSide.Enemy && source != null && Banter.IsBoss(source.Owner))
-                Banter.Say("kill");
+            if (creature.Side == CombatSide.Enemy) Banter.OnEnemyDeath(creature, source);
+            else if (Banter.IsBoss(creature)) Banter.OnLaodaDown();
             else if (creature.Player is { } mate && Banter.IsMate(mate))
-                Banter.Say("mate_down", allowDead: true, actor: mate);
+                Banter.Say(Banter.OtherMateAlive(mate) ? "mate_down" : "mate_down_last", allowDead: true, actor: mate);
         }
         catch (Exception e) { StretcherSpireMod.Note("banter kill failed: " + e.Message); }
     }
@@ -504,7 +532,10 @@ internal static class BanterRunEnded
         try
         {
             if (__instance.HasRunEnded || __instance.IsAbandoned) return;
-            Banter.Say(isVictory ? "victory" : "defeat", allowDead: !isVictory, overlay: true);
+            string trigger = isVictory ? "victory" : "defeat";
+            // defeat_early (台词库 v2): lost in act 1, half the time instead of the usual defeat line
+            if (!isVictory && __instance.DebugOnlyGetState()?.CurrentActIndex == 0 && Banter.Coin()) trigger = "defeat_early";
+            Banter.Say(trigger, allowDead: !isVictory, overlay: true);
         }
         catch (Exception e) { StretcherSpireMod.Note("banter run end failed: " + e.Message); }
     }
@@ -517,6 +548,8 @@ internal static class BanterMateCard
     {
         try { if (reward is CardReward && Banter.IsMate(player)) Banter.Say("mate_card", overlay: true, actor: player, chanceScale: 0.5); }
         catch (Exception e) { StretcherSpireMod.Note("banter mate_card failed: " + e.Message); }
+        try { Banter.OnRewardTaken(player, reward); }
+        catch (Exception e) { StretcherSpireMod.Note("banter reward failed: " + e.Message); }
     }
 }
 
@@ -528,8 +561,11 @@ internal static class BanterMateBack
     {
         try
         {
-            if (__instance.Creature.IsDead && Banter.IsMate(__instance))
-                _ = Banter.Later(1.5, () => Banter.Say("mate_back", overlay: true, actor: __instance));
+            if (!__instance.Creature.IsDead) return;
+            if (Banter.IsBoss(__instance)) { Banter.OnLaodaBack(); return; }
+            // laoda_back and mate_back come at the same moment: only laoda_back is said (台词库 v2)
+            if (Banter.IsMate(__instance) && !Banter.LaodaIsDown(__instance))
+                _ = Banter.Later(1.5, () => { if (!Banter.LaodaBackRecently) Banter.Say("mate_back", overlay: true, actor: __instance); });
         }
         catch (Exception e) { StretcherSpireMod.Note("banter mate_back failed: " + e.Message); }
     }
@@ -551,7 +587,12 @@ internal static class BanterShopRemove
 {
     private static void Prefix(Player player, MerchantEntry itemPurchased)
     {
-        try { if (itemPurchased is MerchantCardRemovalEntry { Used: true } && Banter.IsBoss(player)) Banter.Say("shop_remove", overlay: true); }
+        try
+        {
+            if (!Banter.IsBoss(player)) return;
+            if (itemPurchased is MerchantCardRemovalEntry { Used: true }) { Banter.BoughtInShop = true; Banter.Say("shop_remove", overlay: true); }
+            else Banter.OnBossBought();
+        }
         catch (Exception e) { StretcherSpireMod.Note("banter shop_remove failed: " + e.Message); }
     }
 }
@@ -562,7 +603,8 @@ internal static class BanterTreasureWait
 {
     private static void Postfix(TreasureRoomRelicSynchronizer __instance)
     {
-        try { if (Switches.Treasure && Team.Active && __instance.CurrentRelics is { Count: > 0 }) Banter.Say("treasure_wait", overlay: true); }
+        // one roll for the moment: 等老大 (switch treasure) or treasure_enter (台词库 v2), half each
+        try { if (Team.Active) Banter.Say(Switches.Treasure && __instance.CurrentRelics is { Count: > 0 } && Banter.Coin() ? "treasure_wait" : "treasure_enter", overlay: true); }
         catch (Exception e) { StretcherSpireMod.Note("banter treasure_wait failed: " + e.Message); }
     }
 }
