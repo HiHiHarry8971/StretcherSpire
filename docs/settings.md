@@ -119,6 +119,29 @@ treasure_slip = off
 | `cloth_edge_color` | #524738 | 帆布边 |
 | `shadow_color` | #00000059 | 影子 |
 
+### 营火（休息处）
+
+| 名字 | 默认 | 作用 |
+|---|---|---|
+| `campfire` | on | 担架队营火：老大躺担架睡觉流口水，小弟守夜扇风。off：原版火堆 |
+| `campfire_drool` | on | 口水 |
+| `campfire_zzz` | on | 飘 Zzz |
+| `campfire_fan` | on | 扇子 |
+| `campfire_offset_x` / `campfire_offset_y` | 0 / 0 | 整个场景（担架 + 老大）相对老大原来座位的平移 |
+| `campfire_body_rotation` | -90 | 躺下角度（-90 头朝左，90 头朝右） |
+| `campfire_body_scale` | 1 | 老大身体大小（1 = 跟原版休息处一样大） |
+| `campfire_body_lift` | 0 | 正数让身体往下沉到帆布上，负数抬高 |
+| `campfire_ground_height` | 20 | 担架离地多高 |
+| `drool_offset_x` / `drool_offset_y` | 0 / 0 | 口水位置微调 |
+| `fan_offset_x` / `fan_offset_y` | 0 / 0 | 扇子位置微调 |
+| `fan_scale` | 1 | 扇子大小 |
+| `fan_speed` | 1 | 扇风快慢 |
+| `campfire_tint` | #ebd6bd | 整个场景的火光色调 |
+| `drool_color` | #b3dbede6 | 口水颜色 |
+| `zzz_color` | #ebe0cc | Zzz 颜色 |
+| `fan_color` | #8f8c47 | 扇子 |
+| `fan_edge_color` | #544f26 | 扇子边 |
+
 ## banter.txt（台词表）
 
 在游戏目录 `mods\StretcherSpire\banter.txt`，格式写在文件开头。改完重开游戏生效。
