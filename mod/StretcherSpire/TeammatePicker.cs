@@ -48,14 +48,24 @@ internal static class TeammatePicker
         return result;
     }
 
-    /// <summary>The screen's picks if every one is still a candidate; null otherwise. Clears them (one run per pick).</summary>
-    internal static List<CharacterModel>? TakePicks(List<CharacterModel> candidates)
+    /// <summary>
+    /// The screen's picks if every one is still a candidate; null otherwise. Clears them (one run per pick). A seat the
+    /// player did not click that clashes with 老大's final character (e.g. 老大 chose Random) is re-rolled.
+    /// </summary>
+    internal static List<CharacterModel>? TakePicks(List<CharacterModel> candidates, string bossId)
     {
         string[]? picks = _picks;
         _picks = null;
         if (picks == null || picks.Length != StretcherSpireMod.DummyCount) return null;
         var chosen = picks.Select(id => candidates.FirstOrDefault(c => c.Id.Entry == id)).ToList();
         if (chosen.Any(c => c == null)) { StretcherSpireMod.Note("teammate picker: picks no longer valid, rolling"); return null; }
+        for (int i = 0; i < chosen.Count; i++)
+        {
+            if (_touched[i] || chosen[i]!.Id.Entry != bossId) continue;
+            var free = candidates.Where(c => c.Id.Entry != bossId && !chosen.Contains(c)).ToList();
+            if (free.Count == 0) free = candidates.Where(c => c.Id.Entry != bossId).ToList();
+            if (free.Count > 0) chosen[i] = free[_rng.Next(free.Count)];
+        }
         return chosen!;
     }
 

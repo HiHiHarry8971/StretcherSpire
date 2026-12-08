@@ -196,7 +196,7 @@ internal static class AddTeammates
         }
         List<CharacterModel> candidates = TeammatePicker.Candidates(unlocked);
         string source = "character select";
-        List<CharacterModel>? picked = TeammatePicker.TakePicks(candidates);
+        List<CharacterModel>? picked = TeammatePicker.TakePicks(candidates, boss.Character.Id.Entry);
         if (picked == null)
         {
             picked = TeammatePicker.Roll(candidates, boss.Character.Id.Entry, new Random());
