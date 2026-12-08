@@ -43,7 +43,7 @@ stretcher_scale = 1
 
 shadow_height = 16        # 地上影子的厚度
 
-# 颜色：#rrggbb 或 #rrggbbaa（最后两位是透明度）
+# 颜色：#rrggbb 或 #rrggbbaa（最后两位是透明度）；颜色后面可以照常写 # 注释（前面空一格）
 pole_color = #6b4a2b
 pole_end_color = #4d331f
 cloth_color = #8c8066
@@ -55,6 +55,7 @@ campfire = on             # 担架队营火：老大躺担架睡觉流口水，�
 campfire_drool = on       # 口水
 campfire_zzz = on         # 飘 Zzz
 campfire_fan = on         # 扇子
+campfire_scale = 1        # 整个场景（担架+老大+扇子）大小
 campfire_offset_x = 0     # 整个场景（担架+老大）相对老大原来座位的平移
 campfire_offset_y = 0
 campfire_body_rotation = -90  # 躺下角度（-90 头朝左，90 头朝右）

@@ -64,6 +64,7 @@ internal static class VisualsConfig
     internal static bool CampfireDrool = true;
     internal static bool CampfireZzz = true;
     internal static bool CampfireFan = true;
+    internal static float CampfireScale = 1f;     // whole scene (stretcher, body, fan), 1 = the rest-site character's size
     internal static float CampfireOffsetX = 0f;   // whole scene, relative to 老大's rest-site spot
     internal static float CampfireOffsetY = 0f;
     internal static float CampfireBodyRotation = -90f;
@@ -122,6 +123,7 @@ internal static class VisualsConfig
         ["campfire_drool"] = v => CampfireDrool = Bool(v),
         ["campfire_zzz"] = v => CampfireZzz = Bool(v),
         ["campfire_fan"] = v => CampfireFan = Bool(v),
+        ["campfire_scale"] = v => CampfireScale = F(v),
         ["campfire_offset_x"] = v => CampfireOffsetX = F(v),
         ["campfire_offset_y"] = v => CampfireOffsetY = F(v),
         ["campfire_body_rotation"] = v => CampfireBodyRotation = F(v),
@@ -166,9 +168,7 @@ internal static class VisualsConfig
             var bad = new List<string>();
             foreach (string raw in File.ReadAllLines(path))
             {
-                string line = raw;
-                int hash = line.IndexOf('#');
-                if (hash >= 0) line = line[..hash];
+                string line = StripComment(raw);
                 int eq = line.IndexOf('=');
                 if (eq <= 0) continue;
                 string name = line[..eq].Trim(), value = line[(eq + 1)..].Trim();
@@ -184,6 +184,28 @@ internal static class VisualsConfig
             StretcherSpireMod.Note("visuals: reading visuals.txt failed, keeping previous values: " + e.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Cuts a <c>#</c> comment: a <c>#</c> at the start of the line or after whitespace starts a comment, except the one
+    /// that begins a value (colours like <c>pole_color = #6b4a2b</c>).
+    /// </summary>
+    internal static string StripComment(string line)
+    {
+        int eq = line.IndexOf('=');
+        int valueStart = -1;
+        if (eq >= 0)
+        {
+            valueStart = eq + 1;
+            while (valueStart < line.Length && char.IsWhiteSpace(line[valueStart])) valueStart++;
+        }
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (line[i] != '#' || i == valueStart) continue;
+            if (i == 0 || char.IsWhiteSpace(line[i - 1]) || eq < 0 || i < eq)
+                return line[..i];
+        }
+        return line;
     }
 
     private static Dictionary<System.Reflection.FieldInfo, object?>? _defaults;

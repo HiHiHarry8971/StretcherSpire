@@ -60,6 +60,11 @@ internal static class CampfireScene
                 hidden.Add(n);
             }
             bossChar.AddChild(scene);
+            // The rest-site slots (BgContainer/Character_N) are scaled to 0.5; the combat body is drawn for scale 1, so
+            // undo the slot's scale (the game-over screen likewise shows combat bodies at the rest character's own scale).
+            float slotScale = bossChar.GetParent() is Control slot && Math.Abs(slot.Scale.X) > 0.01f ? Math.Abs(slot.Scale.X) : 1f;
+            float sceneScale = (VisualsConfig.CampfireScale > 0.01f ? VisualsConfig.CampfireScale : 1f) / slotScale;
+            scene.Scale = Vector2.One * sceneScale;
             // Below ControlRoot, so 老大's thought bubble and selection reticle stay on top.
             Node? controlRoot = bossChar.GetNodeOrNull("ControlRoot");
             if (controlRoot != null) bossChar.MoveChild(scene, controlRoot.GetIndex());
@@ -116,7 +121,22 @@ internal static class CampfireScene
                 float side = mate != null && mate.GlobalPosition.X < headGlobal.X ? -1f : 1f;
                 Fan(scene, head + new Vector2(side * 70f + VisualsConfig.FanOffsetX, -lyingThick * 0.9f + VisualsConfig.FanOffsetY), side);
             }
-            StretcherSpireMod.Note($"campfire: scene built (body bounds {bSize}, scale {bodyScale:0.##}, slot {bossChar.GlobalPosition})");
+            StretcherSpireMod.Note($"campfire: scene built (body bounds {bSize}, body scale {bodyScale:0.##}, slot scale {slotScale:0.##}, scene scale {sceneScale:0.##}, hidden {hidden.Count}: {string.Join(",", hidden.Select(h => h.Name.ToString()))})");
+            Describe("built", scene, body, bossChar, room);
+            var check = scene;
+            var bodyRef = body;
+            var charRef = bossChar;
+            var hiddenRef = hidden.ToList();
+            room.GetTree().CreateTimer(2.0).Timeout += () =>
+            {
+                try
+                {
+                    Describe("after 2s", check, bodyRef, charRef, room);
+                    StretcherSpireMod.Note("campfire: after 2s, hidden nodes still hidden: "
+                        + string.Join(",", hiddenRef.Where(GodotObject.IsInstanceValid).Select(h => $"{h.Name}={!h.Visible}")));
+                }
+                catch (Exception e) { StretcherSpireMod.Note("campfire: check failed: " + e.Message); }
+            };
         }
         catch (Exception e)
         {
@@ -129,6 +149,47 @@ internal static class CampfireScene
             }
             catch (Exception e2) { StretcherSpireMod.Note("campfire: restoring failed: " + e2.Message); }
         }
+    }
+
+    /// <summary>Logs where the scene ended up and anything that could keep it from being seen.</summary>
+    private static void Describe(string when, Node2D scene, NCreatureVisuals body, NRestSiteCharacter bossChar, NRestSiteRoom room)
+    {
+        if (!GodotObject.IsInstanceValid(scene))
+        {
+            StretcherSpireMod.Note($"campfire [{when}]: scene node is gone (freed)");
+            return;
+        }
+        static string Info(CanvasItem c)
+        {
+            // Effective z: add up relative z_index until a node with z_as_relative = false.
+            int z = 0;
+            float alpha = 1f;
+            for (Node? n = c; n != null; n = n.GetParent())
+            {
+                if (n is CanvasItem ci)
+                {
+                    alpha *= ci.Modulate.A;
+                    z += ci.ZIndex;
+                    if (!ci.ZAsRelative) break;
+                }
+            }
+            Transform2D g = c.GetGlobalTransform();
+            return $"{c.GetPath()} visible_in_tree={c.IsVisibleInTree()} global_pos={g.Origin} global_scale={g.Scale} z={z} alpha={alpha:0.##} self_mod={c.SelfModulate}";
+        }
+        Rect2 view = scene.GetViewport()?.GetVisibleRect() ?? new Rect2();
+        Vector2 canvasPos = scene.GetGlobalTransformWithCanvas().Origin;
+        StretcherSpireMod.Note($"campfire [{when}]: scene {Info(scene)} on_screen_pos={canvasPos} view={view}");
+        if (GodotObject.IsInstanceValid(body))
+        {
+            var (bp, bs) = StretcherVisuals.BoundsRect(body);
+            StretcherSpireMod.Note($"campfire [{when}]: body {Info(body)} bounds={bp}/{bs} children={body.GetChildCount()}");
+        }
+        if (GodotObject.IsInstanceValid(bossChar))
+        {
+            StretcherSpireMod.Note($"campfire [{when}]: 老大 slot {Info(bossChar)} children=" + string.Join(",", bossChar.GetChildren().Select(n => n.Name.ToString())));
+            if (bossChar.GetParent() is CanvasItem p) StretcherSpireMod.Note($"campfire [{when}]: slot parent {Info(p)}");
+        }
+        StretcherSpireMod.Note($"campfire [{when}]: room is current={GodotObject.IsInstanceValid(room) && NRestSiteRoom.Instance == room}, room visible_in_tree={GodotObject.IsInstanceValid(room) && room.IsVisibleInTree()}");
     }
 
     private static IEnumerable<Node> Descendants(Node n)
