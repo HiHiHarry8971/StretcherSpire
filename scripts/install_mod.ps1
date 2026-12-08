@@ -32,6 +32,11 @@ foreach ($f in $files) {
     $p = Join-Path $out $f
     if (Test-Path $p) { Copy-Item $p $target -Force } elseif ($f -notlike "onnxruntime_providers*") { throw "missing build output: $f" }
 }
+# The mod's own pictures for the rest site (assets\campfire_*.png, original art; docs/campfire-storyboard.md).
+$art = Get-ChildItem (Join-Path $out "assets") -Filter "campfire_*.png" -ErrorAction SilentlyContinue
+if (-not $art) { throw "missing build output: assets\campfire_*.png" }
+New-Item -ItemType Directory -Force (Join-Path $target "assets") | Out-Null
+foreach ($a in $art) { Copy-Item $a.FullName (Join-Path $target "assets") -Force }
 # The character networks (made by dev\export_onnx.py; the same list as Ai\TeammatePolicy.cs Nets) and AlphaDefect's
 # vocabulary, which the teammates' encoder needs.
 $catalog = Join-Path $root "upstream\AlphaDefect-Public\game-v0.114.0\engine\catalog"
@@ -55,6 +60,6 @@ foreach ($p in $data) {
     if (-not (Test-Path $p)) { throw "missing $p (vocabulary: scripts\setup_windows.ps1)" }
     Copy-Item $p $target -Force
 }
-$total = (Get-ChildItem $target -File | Measure-Object Length -Sum).Sum
+$total = (Get-ChildItem $target -File -Recurse | Measure-Object Length -Sum).Sum
 "Installed to $target (networks: $($shipped -join ', '), $([math]::Round($bytes / 1MB)) MB; whole mod folder $([math]::Round($total / 1MB)) MB)"
 "Log: $env:APPDATA\SlayTheSpire2\StretcherSpire\spike.log"

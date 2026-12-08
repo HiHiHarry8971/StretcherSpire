@@ -59,29 +59,42 @@ internal static class VisualsConfig
     internal static Color ClothEdgeColor = new(0.32f, 0.28f, 0.22f);
     internal static Color ShadowColor = new(0f, 0f, 0f, 0.35f);
 
-    // Rest site (营火): 老大 asleep on a stretcher, drooling, with Zzz and a fan.
+    // Rest site (营火), layout C of docs/campfire-storyboard.md. Positions are screen pixels (1920 x 1080).
     internal static bool Campfire = true;
     internal static bool CampfireDrool = true;
     internal static bool CampfireZzz = true;
-    internal static bool CampfireFan = true;
-    internal static float CampfireScale = 1f;     // whole scene (stretcher, body, fan), 1 = the rest-site character's size
-    internal static float CampfireOffsetX = 0f;   // whole scene, relative to 老大's rest-site spot
-    internal static float CampfireOffsetY = 0f;
-    internal static float CampfireBodyRotation = -90f;
-    internal static float CampfireBodyScale = 1f; // times the rest-site character's scale
-    internal static float CampfireBodyLift = 0f;  // + moves the body down onto the cloth
-    internal static float CampfireGroundHeight = 20f;
-    internal static float DroolOffsetX = 0f;
-    internal static float DroolOffsetY = 0f;
-    internal static float FanOffsetX = 0f;
-    internal static float FanOffsetY = 0f;
-    internal static float FanScale = 1f;
-    internal static float FanSpeed = 1f;
-    internal static Color CampfireTint = new(0.92f, 0.84f, 0.74f);
+    internal static bool CampfireBucket = true;
+    internal static bool CampfireShadows = true;
+    internal static bool CampfireGlow = true;
+    internal static float CampfireDarken = 0.6f;      // how dark the edges of the background get, 0 = off
+    internal static float CampfireFireX = 0f;         // the fire's x, 0 = the middle of the four seats
+    internal static float CampfireFireY = 850f;       // the fire's base
+    internal static float CampfireScale = 0.9f;         // stretcher, quilt, pillow, bucket
+    internal static float CampfireOffsetX = 0f;       // stretcher (ground under its middle) relative to the fire
+    internal static float CampfireOffsetY = -160f;
+    internal static float CampfireBodyScale = 0.75f;  // 老大's body on screen
+    internal static float CampfireBodyX = -20f;       // body origin relative to the stretcher's canvas, stretcher units
+    internal static float CampfireBodyY = 10f;
+    internal static float CampfireBodyRotation = 0f;
+    internal static bool CampfireBodyFlip = false;
+    internal static float CampfireHeadX = -235f;      // where Zzz and drool start, stretcher units
+    internal static float CampfireHeadY = -18f;
+    internal static float CampfireBlanketX = 20f;
+    internal static float CampfireBlanketY = 0f;
+    internal static float CampfireBossUiX = 40f;      // 老大's hitbox / thought bubble relative to the head
+    internal static float CampfireBossUiY = 60f;
+    internal static float CampfireMateScale = 1.6f;   // the two 小弟, times their seat size
+    internal static float CampfireMateDx = 430f;      // their distance left/right of the fire
+    internal static float CampfireMateY = 1010f;      // their feet line
+    internal static bool CampfireMateFlip = false;    // on: they face away from the fire (if the game's facing is the other way round)
+    internal static float CampfireShadowAlpha = 0.55f;
+    internal static float CampfireGlowRadius = 260f;
+    internal static Color CampfireTint = new(1f, 0.94f, 0.86f);
+    internal static Color CampfireMateTint = new(1f, 0.93f, 0.84f);
+    internal static Color CampfireOutTint = new(0.55f, 0.6f, 0.75f);
+    internal static Color CampfireGlowColor = new(1f, 0.6f, 0.25f, 0.35f);
     internal static Color DroolColor = new(0.70f, 0.86f, 0.93f, 0.9f);
     internal static Color ZzzColor = new(0.92f, 0.88f, 0.80f);
-    internal static Color FanColor = new(0.56f, 0.55f, 0.28f);
-    internal static Color FanEdgeColor = new(0.33f, 0.31f, 0.15f);
 
     private static readonly Dictionary<string, Action<string>> Setters = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -122,25 +135,38 @@ internal static class VisualsConfig
         ["campfire"] = v => Campfire = Bool(v),
         ["campfire_drool"] = v => CampfireDrool = Bool(v),
         ["campfire_zzz"] = v => CampfireZzz = Bool(v),
-        ["campfire_fan"] = v => CampfireFan = Bool(v),
+        ["campfire_bucket"] = v => CampfireBucket = Bool(v),
+        ["campfire_shadows"] = v => CampfireShadows = Bool(v),
+        ["campfire_glow"] = v => CampfireGlow = Bool(v),
+        ["campfire_darken"] = v => CampfireDarken = F(v),
+        ["campfire_fire_x"] = v => CampfireFireX = F(v),
+        ["campfire_fire_y"] = v => CampfireFireY = F(v),
         ["campfire_scale"] = v => CampfireScale = F(v),
         ["campfire_offset_x"] = v => CampfireOffsetX = F(v),
         ["campfire_offset_y"] = v => CampfireOffsetY = F(v),
-        ["campfire_body_rotation"] = v => CampfireBodyRotation = F(v),
         ["campfire_body_scale"] = v => CampfireBodyScale = F(v),
-        ["campfire_body_lift"] = v => CampfireBodyLift = F(v),
-        ["campfire_ground_height"] = v => CampfireGroundHeight = F(v),
-        ["drool_offset_x"] = v => DroolOffsetX = F(v),
-        ["drool_offset_y"] = v => DroolOffsetY = F(v),
-        ["fan_offset_x"] = v => FanOffsetX = F(v),
-        ["fan_offset_y"] = v => FanOffsetY = F(v),
-        ["fan_scale"] = v => FanScale = F(v),
-        ["fan_speed"] = v => FanSpeed = F(v),
+        ["campfire_body_x"] = v => CampfireBodyX = F(v),
+        ["campfire_body_y"] = v => CampfireBodyY = F(v),
+        ["campfire_body_rotation"] = v => CampfireBodyRotation = F(v),
+        ["campfire_body_flip"] = v => CampfireBodyFlip = Bool(v),
+        ["campfire_head_x"] = v => CampfireHeadX = F(v),
+        ["campfire_head_y"] = v => CampfireHeadY = F(v),
+        ["campfire_blanket_x"] = v => CampfireBlanketX = F(v),
+        ["campfire_blanket_y"] = v => CampfireBlanketY = F(v),
+        ["campfire_boss_ui_x"] = v => CampfireBossUiX = F(v),
+        ["campfire_boss_ui_y"] = v => CampfireBossUiY = F(v),
+        ["campfire_mate_scale"] = v => CampfireMateScale = F(v),
+        ["campfire_mate_dx"] = v => CampfireMateDx = F(v),
+        ["campfire_mate_y"] = v => CampfireMateY = F(v),
+        ["campfire_mate_flip"] = v => CampfireMateFlip = Bool(v),
+        ["campfire_shadow_alpha"] = v => CampfireShadowAlpha = F(v),
+        ["campfire_glow_radius"] = v => CampfireGlowRadius = F(v),
         ["campfire_tint"] = v => CampfireTint = Col(v),
+        ["campfire_mate_tint"] = v => CampfireMateTint = Col(v),
+        ["campfire_out_tint"] = v => CampfireOutTint = Col(v),
+        ["campfire_glow_color"] = v => CampfireGlowColor = Col(v),
         ["drool_color"] = v => DroolColor = Col(v),
         ["zzz_color"] = v => ZzzColor = Col(v),
-        ["fan_color"] = v => FanColor = Col(v),
-        ["fan_edge_color"] = v => FanEdgeColor = Col(v),
     };
 
     private static DateTime _stamp = DateTime.MinValue;

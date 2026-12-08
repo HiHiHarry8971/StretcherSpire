@@ -122,26 +122,37 @@ treasure_slip = off
 
 ### 营火（休息处）
 
+低机位画面（[campfire-storyboard.md](campfire-storyboard.md) 的 C 版）。坐标是屏幕像素（1920×1080）；“担架单位”跟着 `campfire_scale` 缩放。
+
 | 名字 | 默认 | 作用 |
 |---|---|---|
-| `campfire` | on | 担架队营火：老大躺担架睡觉流口水，小弟守夜扇风。off：原版火堆 |
-| `campfire_drool` | on | 口水 |
-| `campfire_zzz` | on | 飘 Zzz |
-| `campfire_fan` | on | 扇子 |
-| `campfire_offset_x` / `campfire_offset_y` | 0 / 0 | 整个场景（担架 + 老大）相对老大原来座位的平移 |
-| `campfire_body_rotation` | -90 | 躺下角度（-90 头朝左，90 头朝右） |
-| `campfire_body_scale` | 1 | 老大身体大小（1 = 跟原版休息处一样大） |
-| `campfire_body_lift` | 0 | 正数让身体往下沉到帆布上，负数抬高 |
-| `campfire_ground_height` | 20 | 担架离地多高 |
-| `drool_offset_x` / `drool_offset_y` | 0 / 0 | 口水位置微调 |
-| `fan_offset_x` / `fan_offset_y` | 0 / 0 | 扇子位置微调 |
-| `fan_scale` | 1 | 扇子大小 |
-| `fan_speed` | 1 | 扇风快慢 |
-| `campfire_tint` | #ebd6bd | 整个场景的火光色调 |
+| `campfire` | on | 担架队营火：两个小弟坐左下、右下，老大在火堆后面的担架上盖被子睡觉。off：原版火堆 |
+| `campfire_drool` / `campfire_zzz` / `campfire_bucket` | on | 口水、Zzz、口水桶 |
+| `campfire_shadows` | on | 人影被火光投到洞壁上（往上的长影） |
+| `campfire_glow` | on | 火堆的暖光 |
+| `campfire_darken` | 0.6 | 背景四周压暗多少（0 = 不压暗） |
+| `campfire_fire_x` / `campfire_fire_y` | 0 / 850 | 火堆位置；x 为 0 时取四个座位的中间 |
+| `campfire_scale` | 0.9 | 担架、被子、枕头、桶的大小 |
+| `campfire_offset_x` / `campfire_offset_y` | 0 / -160 | 担架（中间的地面）相对火堆的位置；负数往上、往后 |
+| `campfire_body_scale` | 0.75 | 老大身体大小 |
+| `campfire_body_x` / `campfire_body_y` | -20 / 10 | 老大身体相对帆布的位置（担架单位） |
+| `campfire_body_rotation` | 0 | 倒地姿势再转多少度 |
+| `campfire_body_flip` | off | 身体左右翻转 |
+| `campfire_head_x` / `campfire_head_y` | -235 / -18 | 头的位置：Zzz、口水从这里出来，桶在它正下方（担架单位） |
+| `campfire_blanket_x` / `campfire_blanket_y` | 20 / 0 | 被子位置微调 |
+| `campfire_boss_ui_x` / `campfire_boss_ui_y` | 40 / 60 | 老大的点击区和想法气泡相对头的位置 |
+| `campfire_mate_scale` | 1.6 | 两个小弟放大多少倍 |
+| `campfire_mate_dx` | 430 | 小弟离火堆左右多远 |
+| `campfire_mate_y` | 1010 | 小弟脚下那条线 |
+| `campfire_mate_flip` | off | 小弟背对火堆了就改成 on |
+| `campfire_shadow_alpha` | 0.55 | 长影多黑 |
+| `campfire_glow_radius` | 260 | 火光范围 |
+| `campfire_tint` | #fff0db | 担架这一组的火光色调 |
+| `campfire_mate_tint` | #ffedd6 | 小弟的火光色调 |
+| `campfire_out_tint` | #8c99bf | 火灭后的冷色调 |
+| `campfire_glow_color` | #ff994059 | 火光颜色 |
 | `drool_color` | #b3dbede6 | 口水颜色 |
 | `zzz_color` | #ebe0cc | Zzz 颜色 |
-| `fan_color` | #8f8c47 | 扇子 |
-| `fan_edge_color` | #544f26 | 扇子边 |
 
 ## banter.txt（台词表）
 

@@ -36,6 +36,7 @@
     <None Include="StretcherSpire.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="banter.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="visuals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="assets\campfire_*.png" Link="assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
