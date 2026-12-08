@@ -3,8 +3,9 @@
 #   谁 = 前担 或 后担。第二组是另一位小弟的接话（一来一回）。
 #   同一时机写多行，随机挑一行说。
 #   富文本：[jitter]…[/jitter]  [sine]…[/sine]  [gold]…[/gold]  [red] [blue] [green] [orange] [purple] [aqua]
-# 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat，以及下面 v1 的全部 mate_*
-# 其余时机暂未接，写在这里备用。
+# 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat
+#   elite_pick infinite leave_lethal shop_remove idle（0.0.17），下面 v1 的全部 mate_*，宝箱和队友角色（char_*）。
+# 还没接（要先定义）：misplay mate_good_play。
 
 party_start | 前担 | 担架已就位，老大请上座！ | 后担 | 起——驾——
 party_start | 前担 | 老大只管躺，尖塔我们扛。
@@ -58,3 +59,17 @@ tactic_drool | 前担 | 收到！老大安心流，小的们全包了。 | 后�
 treasure_slip | 后担 | 哎呦，手滑！
 treasure_slip | 后担 | 这手……它自己动的！
 treasure_slip | 后担 | 不是我要抢，是这遗物在喊我。
+
+# ---- 宝箱（docs/danjia-voice.md：宝箱：老大先挑）----
+treasure_wait | 前担 | 老大先挑，小的们捡剩下的。
+treasure_nograb | 后担 | 这件老大拿着最合适。
+treasure_mate_win | 后担 | 承让承让，我先替老大保管，保管到通关。 | 前担 | 快还给老大！……算了，赢了就是赢了。
+treasure_boss_win | 前担 | [jitter]老大威武！[/jitter]石头剪刀布都天下第一！ | 后担 | 输给老大，心服口服。
+
+# ---- 队友用的角色（台词库 v0）：组队出发时，这个座位的小弟玩这个角色，才有一半机会代替 party_start ----
+# 时机名 = char_ + 角色 Id（DEFECT 故障机器人，NECROBINDER 亡灵契约师，REGENT 储君）。
+char_DEFECT | 后担 | 别催，还在启动……
+char_DEFECT | 后担 | 通电完毕，老大请看！
+char_NECROBINDER | 前担 | [gold]奥斯提[/gold]，给老大鞠躬。
+char_REGENT | 后担 | [gold]辉星[/gold]为老大闪耀。
+char_REGENT | 后担 | 储君……脆是脆了点……

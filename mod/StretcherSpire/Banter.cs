@@ -8,11 +8,14 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
@@ -29,7 +32,9 @@ namespace StretcherSpire;
 /// Teammate banter: lines from banter.txt (shipped next to the DLL, editable without rebuilding) shown as the game's own
 /// speech bubbles over 前担 (first teammate) or 后担 (second). Frequency rules (docs/danjia-voice.md): one roll per 老大
 /// action at the <see cref="Switches.Talk"/> probability, 8 s cooldown per teammate, at most one reply between them.
-/// Milestones (party start, Boss, victory, defeat) skip the roll and the cooldown. Every failure is logged and swallowed.
+/// Milestones (party start, Boss, victory, defeat) skip the roll and the cooldown; the opening ones (party start, tactic,
+/// Boss) are kept 3 s apart by queueing. Per-turn and per-combat caps (0.0.17, docs/banter-ideas.md §3) are kept here.
+/// Every failure is logged and swallowed.
 /// </summary>
 internal static class Banter
 {
@@ -37,12 +42,16 @@ internal static class Banter
 
     // speaker codes: 0 = 前担, 1 = 后担, Self = the teammate the trigger is about, Other = the other teammate
     private const int Self = -2, Other = -3;
-    private const double Cooldown = 8.0, ActionWindow = 1.0, ReplyDelay = 2.2, Seconds = 3.0;
-    private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back", "tactic_first", "tactic_kill", "tactic_drool", "treasure_slip" };
+    private const double Cooldown = 8.0, ActionWindow = 1.0, ReplyDelay = 2.2, Seconds = 3.0, MilestoneGap = 3.0;
+    private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back", "tactic_first", "tactic_kill", "tactic_drool", "treasure_slip", "treasure_boss_win", "treasure_mate_win" };
+    /// <summary>Opening milestones, kept <see cref="MilestoneGap"/> apart (a later one waits; character lines "char_*" too).</summary>
+    private static readonly HashSet<string> Spaced = new() { "party_start", "boss_start", "tactic_first", "tactic_kill", "tactic_drool" };
+    private static bool IsMilestone(string t) => Milestones.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal);
+    private static bool IsSpaced(string t) => Spaced.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal);
     private static readonly Random Rng = new(); // never the game's RNG: banter must not change the run
     private static Dictionary<string, List<Row>> _rows = new();
     private static readonly double[] LastSpoke = { -99, -99 };
-    private static double _lastAction = -99;
+    private static double _lastAction = -99, _lastKill = -99, _nextMilestoneAt = -99;
     private static CanvasLayer? _overlay;
     internal static bool PendingPartyStart;
 
@@ -83,37 +92,58 @@ internal static class Banter
     /// Entry point for every trigger. <paramref name="actor"/>: the teammate a teammate trigger is about; rows whose first
     /// speaker is 前担 or 后担 then fit only when that is the actor. <paramref name="allowDead"/> lets dead teammates speak,
     /// except a speaker written 另一个. Never throws.
+    /// <paramref name="chanceScale"/> scales the roll (mate_card: 0.5). True when a line was shown (or queued, for an
+    /// opening milestone that has to wait).
     /// </summary>
-    internal static void Say(string trigger, bool allowDead = false, bool overlay = false, Player? actor = null)
+    internal static bool Say(string trigger, bool allowDead = false, bool overlay = false, Player? actor = null, double chanceScale = 1.0) =>
+        SayCore(trigger, allowDead, overlay, actor, chanceScale, queued: false);
+
+    private static bool SayCore(string trigger, bool allowDead, bool overlay, Player? actor, double chanceScale, bool queued)
     {
         try
         {
-            if (Switches.Talk == "off" || !Team.Active || !_rows.TryGetValue(trigger, out var rows)) return;
+            if (Switches.Talk == "off" || !Team.Active || !_rows.TryGetValue(trigger, out var rows)) return false;
             List<Player> mates = Team.Teammates().ToList();
-            if (mates.Count == 0) return;
+            if (mates.Count == 0) return false;
             int actorSlot = actor == null ? -1 : mates.IndexOf(actor);
-            if (actor != null && actorSlot < 0) return;
-            bool milestone = Milestones.Contains(trigger);
+            if (actor != null && actorSlot < 0) return false;
+            bool milestone = IsMilestone(trigger);
             double now = Now;
+            if (milestone && !queued && IsSpaced(trigger) && now < _nextMilestoneAt)
+            {
+                // opening milestones 3 s apart: wait for the slot instead of talking over the previous one
+                double wait = _nextMilestoneAt - now;
+                _nextMilestoneAt += MilestoneGap;
+                StretcherSpireMod.Note($"banter [{trigger}] waits {wait:F1} s after the previous milestone");
+                _ = Later(wait, () => SayCore(trigger, allowDead, overlay, actor, chanceScale, queued: true));
+                return true;
+            }
             if (!milestone)
             {
-                if (now - _lastAction < ActionWindow) return; // one roll per action (one card can fire several hooks)
-                _lastAction = now;
-                if (Rng.NextDouble() >= Chance) return;
+                // one roll per action (one card can fire several hooks); kill has its own window so the frequent
+                // triggers of the same moment (block, hurt) cannot crowd it out
+                if (trigger == "kill") { if (now - _lastKill < ActionWindow) return false; _lastKill = now; }
+                else { if (now - _lastAction < ActionWindow) return false; _lastAction = now; }
+                if (Rng.NextDouble() >= Chance * chanceScale) return false;
             }
             int Slot(int code) => code == Self ? actorSlot : code == Other ? (actorSlot < 0 || mates.Count < 2 ? -1 : 1 - actorSlot) : code;
             bool Fits(Row r) => actor == null ? r.Parts[0].Mate >= 0 : Slot(r.Parts[0].Mate) == actorSlot;
             List<Row> ok = rows.Where(r => Fits(r) && r.Parts.Select((p, i) => (p, i))
                 .All(t => (milestone && t.i > 0) || Ready(mates, Slot(t.p.Mate), t.p.Mate != Other && allowDead, milestone, now))).ToList();
-            if (ok.Count == 0) return;
+            if (ok.Count == 0) return false;
             Row row = ok[Rng.Next(ok.Count)];
             int first = Slot(row.Parts[0].Mate);
-            if (!Show(mates[first], first, row.Parts[0].Text, trigger, overlay)) return;
+            if (milestone && IsSpaced(trigger)) _nextMilestoneAt = Math.Max(_nextMilestoneAt, now + MilestoneGap);
+            if (!Show(mates[first], first, row.Parts[0].Text, trigger, overlay)) return false;
             if (row.Parts.Length > 1)
                 _ = Reply(mates, Slot(row.Parts[1].Mate), row.Parts[1].Text, trigger, row.Parts[1].Mate != Other && allowDead, overlay);
+            return true;
         }
-        catch (Exception e) { StretcherSpireMod.Note($"banter {trigger} failed: {e.GetType().Name}: {e.Message}"); }
+        catch (Exception e) { StretcherSpireMod.Note($"banter {trigger} failed: {e.GetType().Name}: {e.Message}"); return false; }
     }
+
+    /// <summary>True when <paramref name="trigger"/> has a row whose first speaker is the seat <paramref name="slot"/>.</summary>
+    private static bool HasRowFor(string trigger, int slot) => _rows.TryGetValue(trigger, out var rows) && rows.Any(r => r.Parts[0].Mate == slot);
 
     private static bool Ready(List<Player> mates, int slot, bool allowDead, bool milestone, double now) =>
         slot >= 0 && slot < mates.Count && (allowDead || !mates[slot].Creature.IsDead) && (milestone || now - LastSpoke[slot] >= Cooldown);
@@ -186,11 +216,144 @@ internal static class Banter
 
     // ---- triggers ----
 
+    /// <summary>Block 老大 gains in one turn before 前担 praises it (at End Turn, at most once per combat).</summary>
+    private const decimal BlockTotal = 20;
+    /// <summary>Cards 老大 plays in one turn before 无限循环 (counted per play, replays not; at most once per combat).</summary>
+    private const int InfiniteCards = 12;
+    /// <summary>Seconds 老大 does nothing on 老大's own turn before 老大发呆 (at most once per combat).</summary>
+    private const double IdleSeconds = 25;
+
+    /// <summary>Counts turn starts (both sides), for the per-turn caps.</summary>
+    private static int _turn;
+    private static decimal _blockThisTurn;
+    private static int _cardsThisTurn, _hurtTurn = -1, _endTurnTurn = -1;
+    private static bool _blockSaid, _infiniteSaid, _idleSaid, _leaveSaid;
+    private static double _bossActiveAt;
+
+    internal static void OnCombatSetUp()
+    {
+        _blockSaid = _infiniteSaid = _idleSaid = _leaveSaid = false;
+        _blockThisTurn = 0;
+        _cardsThisTurn = 0;
+        _turn++;
+    }
+
     internal static void OnTurnStarted(CombatState cs)
     {
+        _turn++;
+        _blockThisTurn = 0;
+        _cardsThisTurn = 0;
+        KillLeave.LeftKill = false;
+        _bossActiveAt = Now;
         if (cs.RoundNumber != 1 || cs.CurrentSide != CombatSide.Player || !PendingPartyStart) return;
         PendingPartyStart = false;
-        _ = Later(1.0, () => Say("party_start"));
+        _ = Later(1.0, PartyStart);
+    }
+
+    /// <summary>party_start, or now and then a line about a teammate's character (台词库 v0, 队友玩…) when that seat plays it.</summary>
+    private static void PartyStart()
+    {
+        List<Player> mates = Team.Teammates().ToList();
+        var fits = new List<(Player Mate, string Trigger)>();
+        for (int i = 0; i < mates.Count; i++)
+        {
+            string t = "char_" + mates[i].Character.Id.Entry;
+            if (HasRowFor(t, i)) fits.Add((mates[i], t));
+        }
+        if (fits.Count > 0 && Rng.NextDouble() < 0.5)
+        {
+            var (mate, trigger) = fits[Rng.Next(fits.Count)];
+            if (Say(trigger, actor: mate)) return;
+        }
+        Say("party_start");
+    }
+
+    internal static void OnBlockGained(Creature creature, decimal amount)
+    {
+        if (amount > 0 && IsBoss(creature)) _blockThisTurn += amount;
+    }
+
+    /// <summary>hurt: one roll per turn, not for damage 老大 deals to 老大 (own card or own creature as dealer).</summary>
+    internal static void OnHurt(Creature target, DamageResult result, Creature? dealer, CardModel? cardSource)
+    {
+        if (result.UnblockedDamage <= 0 || !IsBoss(target) || target.IsDead) return;
+        if (dealer == target || IsBoss(dealer) || IsBoss(cardSource?.Owner)) return;
+        if (_hurtTurn == _turn) return;
+        _hurtTurn = _turn;
+        Say("hurt");
+    }
+
+    /// <summary>老大 presses End Turn: block settles first (≥ <see cref="BlockTotal"/> this turn), else unused energy with a playable card.</summary>
+    internal static void OnBossEndTurn(Player boss)
+    {
+        if (_endTurnTurn == _turn) return;   // 老大先请 can hold the press and send it again
+        _endTurnTurn = _turn;
+        if (!_blockSaid && _blockThisTurn >= BlockTotal)
+        {
+            _blockSaid = Say("block");
+            return;
+        }
+        var pcs = boss.PlayerCombatState;
+        if (pcs != null && pcs.Energy > 0 && pcs.Hand.Cards.Any(c => c.CanPlay()))
+            Say("end_turn_energy");
+    }
+
+    internal static void OnCardPlayed(CardPlay play)
+    {
+        if (!IsBoss(play.Player)) return;
+        _bossActiveAt = Now;
+        if (!play.IsFirstInSeries) return;
+        _cardsThisTurn++;
+        if (_cardsThisTurn == InfiniteCards && !_infiniteSaid) _infiniteSaid = Say("infinite");
+    }
+
+    internal static void BossActed() => _bossActiveAt = Now;
+
+    /// <summary>
+    /// 小弟开路: after the teammates played, when they held back a kill (<see cref="KillLeave.LeftKill"/>) and some enemy's
+    /// HP + block is still within what 老大's attacks in hand can deal. One roll per turn, at most once per combat.
+    /// </summary>
+    internal static void AfterMatesLeftKill(CombatState cs)
+    {
+        if (_leaveSaid || !KillLeave.LeftKill) return;
+        Player? boss = cs.Players.FirstOrDefault(LocalContext.IsMe);
+        if (boss == null || boss.Creature.IsDead) return;
+        foreach (Creature foe in cs.Enemies.Where(e => e.IsAlive).ToList())
+        {
+            if (foe.CurrentHp + foe.Block > KillLeave.BossDamage(boss, foe)) continue;
+            _leaveSaid = Say("leave_lethal");
+            return;
+        }
+    }
+
+    /// <summary>
+    /// 老大发呆: starts the clock for 老大's turn once the teammates are done (or wait, under 老大先请). One roll when 老大
+    /// does nothing for <see cref="IdleSeconds"/>; the clock stops while the game is paused or the teammates play.
+    /// </summary>
+    internal static void ArmIdle(CombatState cs)
+    {
+        if (_idleSaid || Switches.Talk == "off") return;
+        _bossActiveAt = Now;
+        _ = IdleWatch(cs, _turn);
+    }
+
+    private static async Task IdleWatch(CombatState cs, int turn)
+    {
+        try
+        {
+            while (true)
+            {
+                await Team.Delay(1.0);
+                if (turn != _turn || _idleSaid || !Team.Active || !CombatManager.Instance.IsInProgress || cs.CurrentSide != CombatSide.Player) return;
+                Player? me = cs.Players.FirstOrDefault(LocalContext.IsMe);
+                if (me == null || me.Creature.IsDead || CombatManager.Instance.IsPlayerReadyToEndTurn(me)) return;
+                if (((SceneTree)Engine.GetMainLoop()).Paused || DeadBossTurnPass.Driving) { _bossActiveAt = Now; continue; }
+                if (Now - _bossActiveAt < IdleSeconds) continue;
+                _idleSaid = Say("idle");
+                return;
+            }
+        }
+        catch (Exception e) { StretcherSpireMod.Note($"banter idle failed: {e.GetType().Name}: {e.Message}"); }
     }
 
     internal static async Task Later(double seconds, Action a)
@@ -238,9 +401,10 @@ internal static class BanterKill
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterBlockGained))]
 internal static class BanterBlock
 {
+    // only counts; the line comes at End Turn (Banter.OnBossEndTurn)
     private static void Prefix(Creature creature, decimal amount)
     {
-        try { if (amount > 0 && Banter.IsBoss(creature)) Banter.Say("block"); }
+        try { Banter.OnBlockGained(creature, amount); }
         catch (Exception e) { StretcherSpireMod.Note("banter block failed: " + e.Message); }
     }
 }
@@ -248,9 +412,9 @@ internal static class BanterBlock
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterDamageReceived))]
 internal static class BanterHurt
 {
-    private static void Prefix(Creature target, DamageResult result)
+    private static void Prefix(Creature target, DamageResult result, Creature? dealer, CardModel? cardSource)
     {
-        try { if (result.UnblockedDamage > 0 && Banter.IsBoss(target) && !target.IsDead) Banter.Say("hurt"); }
+        try { Banter.OnHurt(target, result, dealer, cardSource); }
         catch (Exception e) { StretcherSpireMod.Note("banter hurt failed: " + e.Message); }
     }
 }
@@ -262,7 +426,7 @@ internal static class BanterPotion
     {
         try
         {
-            if (Banter.IsBoss(potion.Owner)) Banter.Say("potion");
+            if (Banter.IsBoss(potion.Owner)) { Banter.BossActed(); Banter.Say("potion"); }
             else if (Banter.IsMate(potion.Owner)) Banter.Say("mate_potion", actor: potion.Owner);
         }
         catch (Exception e) { StretcherSpireMod.Note("banter potion failed: " + e.Message); }
@@ -277,8 +441,8 @@ internal static class BanterEndTurnEnergy
     {
         try
         {
-            if (canBackOut && Banter.IsBoss(player) && !player.Creature.IsDead && (player.PlayerCombatState?.Energy ?? 0) > 0)
-                Banter.Say("end_turn_energy");
+            if (canBackOut && Banter.IsBoss(player) && !player.Creature.IsDead)
+                Banter.OnBossEndTurn(player);
         }
         catch (Exception e) { StretcherSpireMod.Note("banter end_turn_energy failed: " + e.Message); }
     }
@@ -347,7 +511,7 @@ internal static class BanterMateCard
 {
     private static void Prefix(Player player, Reward reward)
     {
-        try { if (reward is CardReward && Banter.IsMate(player)) Banter.Say("mate_card", overlay: true, actor: player); }
+        try { if (reward is CardReward && Banter.IsMate(player)) Banter.Say("mate_card", overlay: true, actor: player, chanceScale: 0.5); }
         catch (Exception e) { StretcherSpireMod.Note("banter mate_card failed: " + e.Message); }
     }
 }
@@ -364,5 +528,37 @@ internal static class BanterMateBack
                 _ = Banter.Later(1.5, () => Banter.Say("mate_back", overlay: true, actor: __instance));
         }
         catch (Exception e) { StretcherSpireMod.Note("banter mate_back failed: " + e.Message); }
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterCardPlayed))]
+internal static class BanterCardPlayed
+{
+    private static void Prefix(CardPlay cardPlay)
+    {
+        try { Banter.OnCardPlayed(cardPlay); }
+        catch (Exception e) { StretcherSpireMod.Note("banter card played failed: " + e.Message); }
+    }
+}
+
+/// <summary>商店删牌: 老大's card removal at the merchant succeeded (the game marks the removal used only on success).</summary>
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterItemPurchased))]
+internal static class BanterShopRemove
+{
+    private static void Prefix(Player player, MerchantEntry itemPurchased)
+    {
+        try { if (itemPurchased is MerchantCardRemovalEntry { Used: true } && Banter.IsBoss(player)) Banter.Say("shop_remove", overlay: true); }
+        catch (Exception e) { StretcherSpireMod.Note("banter shop_remove failed: " + e.Message); }
+    }
+}
+
+/// <summary>宝箱 等老大: relic picking begins and the teammates wait for 老大's vote (switch treasure).</summary>
+[HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), nameof(TreasureRoomRelicSynchronizer.BeginRelicPicking))]
+internal static class BanterTreasureWait
+{
+    private static void Postfix(TreasureRoomRelicSynchronizer __instance)
+    {
+        try { if (Switches.Treasure && Team.Active && __instance.CurrentRelics is { Count: > 0 }) Banter.Say("treasure_wait", overlay: true); }
+        catch (Exception e) { StretcherSpireMod.Note("banter treasure_wait failed: " + e.Message); }
     }
 }

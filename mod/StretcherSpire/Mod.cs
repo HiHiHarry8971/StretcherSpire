@@ -33,7 +33,7 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.16) ----");
+            Note("---- loaded (spike 0.0.17) ----");
             Switches.Load(Path.GetDirectoryName(LogPath)!);
             Banter.Load();
             // Patch class by class, so one failing patch does not stop the others.
@@ -77,6 +77,7 @@ public static class StretcherSpireMod
         {
             TeammateEvents.PopSelectors();
             DeadBossTurnPass.OnCombatOver();
+            Banter.OnCombatSetUp();
             Note($"combat set up: {Describe(cs.Players)}; enemies: " + string.Join(", ", cs.Enemies.Select(e => $"{e.Name} {e.CurrentHp}/{e.MaxHp}")));
         });
         CombatManager.Instance.TurnStarted += cs => Safe("TurnStarted", () =>

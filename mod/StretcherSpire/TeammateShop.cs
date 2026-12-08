@@ -43,12 +43,16 @@ internal static class TeammateShop
         catch (Exception e) { StretcherSpireMod.Note("teammate shop failed: " + e); }
     }
 
+    /// <summary>mate_shop: one roll per shop visit, for both teammates together.</summary>
+    private static bool _shopRolled;
+
     private static bool StillIn(MerchantRoom room) => ReferenceEquals(RunManager.Instance.DebugOnlyGetState()?.CurrentRoom, room);
 
     private static async Task Run(MerchantSynchronizer sync, MerchantRoom room)
     {
         try
         {
+            _shopRolled = false;
             await Team.Delay(1.5);
             foreach (Player mate in Team.Teammates().ToList())
             {
@@ -87,7 +91,7 @@ internal static class TeammateShop
                 bool ok = !t.IsFaulted && t.Result;
                 StretcherSpireMod.Note($"#{mate.NetId} shop: {label} → {(ok ? $"bought, gold {gold} → {mate.Gold}" : "failed" + (t.IsFaulted ? ": " + t.Exception?.GetBaseException().Message : ""))}");
                 // as upstream: after a purchase the situation changed and failed entries may be tried again
-                if (ok) { failed.Clear(); bought++; Banter.Say("mate_shop", actor: mate); } else failed.Add(chosen);
+                if (ok) { failed.Clear(); bought++; if (!_shopRolled) { _shopRolled = true; Banter.Say("mate_shop", actor: mate); } } else failed.Add(chosen);
             }
         }
         StretcherSpireMod.Note($"#{mate.NetId} shop done: {bought} bought, gold {mate.Gold}, deck {mate.Deck.Cards.Count} cards");

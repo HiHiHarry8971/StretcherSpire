@@ -13,7 +13,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>StretcherSpire</AssemblyName>
     <RootNamespace>StretcherSpire</RootNamespace>
-    <Version>0.0.16</Version>
+    <Version>0.0.17</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

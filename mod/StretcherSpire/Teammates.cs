@@ -102,6 +102,12 @@ internal static class FollowMapVote
         }
         catch (Exception e) { StretcherSpireMod.Note("map follow failed: " + e); }
         finally { _inside = false; }
+        try
+        {
+            if (RunManager.Instance.DebugOnlyGetState()?.Map?.GetPoint(destination.Value.coord)?.PointType == MegaCrit.Sts2.Core.Map.MapPointType.Elite)
+                Banter.Say("elite_pick", overlay: true);
+        }
+        catch (Exception e) { StretcherSpireMod.Note("banter elite_pick failed: " + e.Message); }
     }
 }
 
@@ -319,6 +325,8 @@ internal static class DeadBossTurnPass
     /// <summary>Counts turn starts and ends, so a drive that outlives its turn stops.</summary>
     private static int _turnGen;
     private static bool _driving;
+    /// <summary>True while the teammates (or the network for 老大) are playing a turn.</summary>
+    internal static bool Driving => _driving;
     private static CombatState? _state;
 
     internal static void OnTurnStarted(CombatState cs)
@@ -394,18 +402,22 @@ internal static class DeadBossTurnPass
             {
                 _actedGen = -1;
                 StretcherSpireMod.Note("老大先请: teammates wait for 老大's End Turn");
+                Banter.ArmIdle(cs);
                 return;
             }
             else
             {
                 _driveStart = Now;
                 await PlayMates(cs, gen, avoidKills: tactic == Tactic.Kill);
+                if (tactic == Tactic.Kill && StillOn(gen))
+                    try { Banter.AfterMatesLeftKill(cs); } catch (Exception e) { StretcherSpireMod.Note("banter leave_lethal failed: " + e.Message); }
                 if (tactic == Tactic.Drool)
                     await PlayBoss(cs, gen);
             }
         }
         catch (Exception e) { StretcherSpireMod.Note("teammate turn failed: " + e); }
         finally { _driving = false; }
+        if (tactic != Tactic.Drool && StillOn(gen) && BossAlive(cs)) Banter.ArmIdle(cs);
         Finish(cs, gen, "teammates done");
     }
 

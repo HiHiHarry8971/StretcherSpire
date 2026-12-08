@@ -168,6 +168,7 @@ internal static class TeammateEvents
     private static async Task One(EventSynchronizer sync, Player mate)
     {
         EventModel ev = sync.GetEventForPlayer(mate);
+        bool rolled = false;   // mate_event: one roll per event per teammate
         for (int step = 0; step < MaxSteps; step++)
         {
             if (ev.IsFinished || mate.Creature.IsDead || !ReferenceEquals(sync.GetEventForPlayer(mate), ev)) return;
@@ -189,7 +190,7 @@ internal static class TeammateEvents
                 if (t.IsFaulted) { StretcherSpireMod.Note($"#{mate.NetId} event {ev.Id.Entry}: option failed: " + t.Exception?.GetBaseException().Message); return; }
             }
             StretcherSpireMod.Note($"#{mate.NetId} event {ev.Id.Entry}: option done{(ev.IsFinished ? ", event finished" : "")}");
-            Banter.Say("mate_event", actor: mate);
+            if (!rolled) { rolled = true; Banter.Say("mate_event", actor: mate); }
         }
         StretcherSpireMod.Note($"#{mate.NetId} event {ev.Id.Entry}: {MaxSteps} options, teammate stops");
     }

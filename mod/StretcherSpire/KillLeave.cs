@@ -21,6 +21,9 @@ namespace StretcherSpire;
 /// </summary>
 internal static class KillLeave
 {
+    /// <summary>Set when a teammate held back a card this turn because it would take 老大's kill (reset at turn start, banter leave_lethal).</summary>
+    internal static bool LeftKill;
+
     /// <summary>True when <paramref name="card"/> played by a teammate on <paramref name="target"/> would take a kill 老大 could make.</summary>
     internal static bool StealsKill(CombatState cs, CardModel card, Creature? target)
     {
@@ -39,6 +42,7 @@ internal static class KillLeave
                 if (bossCan >= need)
                 {
                     StretcherSpireMod.Note($"补刀: {card.Id.Entry} would kill {foe.Name} ({need} HP+block), 老大 can deal {bossCan}: leave it");
+                    LeftKill = true;
                     return true;
                 }
             }
@@ -48,7 +52,7 @@ internal static class KillLeave
     }
 
     /// <summary>Most damage 老大 can deal to <paramref name="foe"/> this turn with the attack cards in hand (greedy by damage per energy).</summary>
-    private static float BossDamage(Player boss, Creature foe)
+    internal static float BossDamage(Player boss, Creature foe)
     {
         var pcs = boss.PlayerCombatState;
         if (pcs == null) return 0;

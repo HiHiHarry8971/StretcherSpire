@@ -337,6 +337,12 @@ internal static class TeammateRelicVotes
                 }
                 catch (Exception e) { StretcherSpireMod.Note($"#{mate.NetId} treasure vote failed, the game's random vote stands: " + e); }
             }
+            // 宝箱 不抢: 老大 took a relic and nobody slipped onto it; once per chest
+            if (index != null && !ReferenceEquals(_slipChest, relics) && !ReferenceEquals(_noGrabFor, relics))
+            {
+                _noGrabFor = relics;
+                Banter.Say("treasure_nograb", overlay: true);
+            }
         }
         catch (Exception e) { StretcherSpireMod.Note("treasure votes failed: " + e); }
         finally { _inside = false; }
@@ -364,6 +370,8 @@ internal static class TeammateRelicVotes
     private static readonly Random SlipRng = new(); // never the game's RNG, and never the rock-paper-scissors outcome
     private static (RunState? Run, int Act) _slipped;
     private static object? _rolledFor;
+    /// <summary>The chest (its relic list) in which 后担 slipped, and the one 不抢 was rolled for.</summary>
+    private static object? _slipChest, _noGrabFor;
 
     /// <summary>
     /// 手滑 (docs/danjia-voice.md, 宝箱): 后担 also votes for 老大's relic when the network rates it first for 后担 by
@@ -386,7 +394,60 @@ internal static class TeammateRelicVotes
         if (roll >= SlipChance) { StretcherSpireMod.Note($"#{mate.NetId} treasure: no 手滑 (lead {lead:F2}, roll {roll:F2} ≥ {SlipChance})"); return false; }
         _slipped = (rs, rs.CurrentActIndex);
         StretcherSpireMod.Note($"#{mate.NetId} treasure: 手滑! votes 老大's relic too (lead {lead:F2}, roll {roll:F2}, act {rs.CurrentActIndex})");
+        _slipChest = RunManager.Instance.TreasureRoomRelicSynchronizer.CurrentRelics;
         Banter.Say("treasure_slip", overlay: true, actor: mate);
+        TreasureOutcome.Watch(mate);
         return true;
+    }
+}
+
+/// <summary>
+/// 宝箱 后担赢 / 老大赢 (docs/danjia-voice.md): after 后担's 手滑, watches the chest's award (RelicsAwarded, once) for the
+/// contest between 老大 and 后担 and says who won, after <see cref="Delay"/> s so the line does not spoil the
+/// rock-paper-scissors animation. The outcome is only read after the game decided it, never before.
+/// </summary>
+internal static class TreasureOutcome
+{
+    private const double Delay = 5.0;
+    private static TreasureRoomRelicSynchronizer? _sync;
+    private static Action<List<MegaCrit.Sts2.Core.Entities.TreasureRelicPicking.RelicPickingResult>, bool>? _handler;
+
+    internal static void Watch(Player mate)
+    {
+        try
+        {
+            Unwatch();
+            var sync = RunManager.Instance.TreasureRoomRelicSynchronizer;
+            Action<List<MegaCrit.Sts2.Core.Entities.TreasureRelicPicking.RelicPickingResult>, bool>? h = null;
+            h = (results, _) =>
+            {
+                try { Unwatch(); Award(results, mate); }
+                catch (Exception e) { StretcherSpireMod.Note("banter treasure outcome failed: " + e.Message); }
+            };
+            sync.RelicsAwarded += h;
+            _sync = sync;
+            _handler = h;
+        }
+        catch (Exception e) { StretcherSpireMod.Note("banter treasure outcome watch failed: " + e.Message); }
+    }
+
+    private static void Unwatch()
+    {
+        if (_sync != null && _handler != null) _sync.RelicsAwarded -= _handler;
+        _sync = null;
+        _handler = null;
+    }
+
+    private static void Award(List<MegaCrit.Sts2.Core.Entities.TreasureRelicPicking.RelicPickingResult> results, Player mate)
+    {
+        foreach (var r in results)
+        {
+            var involved = r.fight?.playersInvolved;
+            if (involved == null || !involved.Contains(mate) || !involved.Any(LocalContext.IsMe)) continue;
+            string? trigger = r.player == mate ? "treasure_mate_win" : r.player != null && LocalContext.IsMe(r.player) ? "treasure_boss_win" : null;
+            StretcherSpireMod.Note($"treasure contest: {r.relic?.Id.Entry} won by #{r.player?.NetId}" + (trigger == null ? "" : $", banter {trigger} in {Delay} s"));
+            if (trigger != null) _ = Banter.Later(Delay, () => Banter.Say(trigger, overlay: true));
+            return;
+        }
     }
 }
