@@ -195,7 +195,9 @@ internal static partial class Banter
         Say("laoda_down");
     }
 
-    internal static bool OtherMateAlive(Player mate) => Team.Teammates().Any(m => m != mate && !m.Creature.IsDead);
+    /// <summary>False only when 老大 is alive and no other teammate is: then mate_down_last instead of mate_down.</summary>
+    internal static bool OtherMateAlive(Player mate) => Team.Teammates().Any(m => m != mate && !m.Creature.IsDead)
+        || !mate.RunState.Players.Any(p => IsBoss(p) && !p.Creature.IsDead);
 
     internal static void OnLaodaBack()
     {
@@ -364,7 +366,7 @@ internal static partial class Banter
 
     internal static void SnapDeck(Player player)
     {
-        _deckBefore = IsBoss(player) ? player.Deck.Cards.ToHashSet() : null;
+        if (IsBoss(player)) _deckBefore = player.Deck.Cards.ToHashSet();   // a teammate's reward must not wipe 老大's snapshot
     }
 
     internal static void OnRewardTaken(Player player, Reward reward)

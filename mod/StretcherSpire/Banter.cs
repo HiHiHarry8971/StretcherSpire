@@ -285,7 +285,8 @@ internal static partial class Banter
     internal static void OnHurt(Creature target, DamageResult result, Creature? dealer, CardModel? cardSource)
     {
         if (!IsBoss(target)) { OnOtherHurt(target, result, dealer, cardSource); return; }
-        if (result.UnblockedDamage <= 0 || target.IsDead) return;
+        // outside combat (events) 老大's HP loss is event_hp_cost (Hook.AfterCurrentHpChanged, called just before this)
+        if (result.UnblockedDamage <= 0 || target.IsDead || !CombatManager.Instance.IsInProgress) return;
         if (BossHpLine(target)) return;   // hp_low > hp_half > hurt: one roll for this hit
         if (dealer == target || IsBoss(dealer) || IsBoss(cardSource?.Owner)) return;
         if (_hurtTurn == _turn) return;
