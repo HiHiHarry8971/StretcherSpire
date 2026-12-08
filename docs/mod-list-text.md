@@ -1,4 +1,4 @@
-# 游戏内模组列表文案（提案，待老大批）
+# 游戏内模组列表文案（推荐的这套老大 2026-12-08 批了（D1，0.1.0，作者 HiHiHarry8971））
 
 > **提案，待老大批。** 批完才改 `mod/StretcherSpire/StretcherSpire.json`，这份文档本身不动任何别的文件。
 > 依据：游戏 v0.114.0 反编译里的 `ModManifest` 和模组界面（`NModInfoContainer`、`NModMenuRow`）。

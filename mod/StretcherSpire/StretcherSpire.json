@@ -1,9 +1,9 @@
 ﻿{
   "id": "StretcherSpire",
-  "name": "担架尖塔 Stretcher Spire (spike)",
-  "author": "Stretcher Spire contributors",
-  "description": "Spike build: standard single-player runs start with 2 extra teammates (fake multiplayer). Ironclad teammates play combat with AlphaDefect's Ironclad network; they follow the player's votes outside combat.",
-  "version": "0.0.19",
+  "name": "担架尖塔 Stretcher Spire",
+  "author": "HiHiHarry8971",
+  "description": "两个 AI 小弟抬着你爬塔，一路喊“老大”。他们自己打大约六成能通关，抬着你嘛，看造化。",
+  "version": "0.1.0",
   "has_pck": false,
   "has_dll": true,
   "dependencies": [],
