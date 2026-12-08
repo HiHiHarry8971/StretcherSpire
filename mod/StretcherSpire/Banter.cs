@@ -332,9 +332,13 @@ internal static class Banter
     /// </summary>
     internal static void ArmIdle(CombatState cs)
     {
-        if (_idleSaid || Switches.Talk == "off") return;
-        _bossActiveAt = Now;
-        _ = IdleWatch(cs, _turn);
+        try
+        {
+            if (_idleSaid || Switches.Talk == "off") return;
+            _bossActiveAt = Now;
+            _ = IdleWatch(cs, _turn);
+        }
+        catch (Exception e) { StretcherSpireMod.Note($"banter idle failed: {e.GetType().Name}: {e.Message}"); }
     }
 
     private static async Task IdleWatch(CombatState cs, int turn)
