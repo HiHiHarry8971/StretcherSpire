@@ -30,6 +30,7 @@ namespace StretcherSpire;
 /// </summary>
 internal static partial class Banter
 {
+    // base values; the ones used in play are rolled ±20% (Th in BanterV3.cs)
     private const int ComboCards = 6, BigDrawCards = 5, CrowdEnemies = 3, LongFightRound = 10, HoardGold = 300, HeavyDeckCards = 30;
     private const decimal BlockWastedTotal = 15;
     private const int OverkillMin = 15, BigHitMin = 30, BumpMin = 15;
@@ -39,7 +40,7 @@ internal static partial class Banter
 
     private static int _combatId, _roomId, _drawsThisTurn;
     private static bool _comboSaid, _blockWastedSaid, _idleLongSaid, _hpLowSaid, _hpHalfSaid, _bossHalfSaid,
-        _overkillSaid, _bigHitSaid, _openingTaken, _openingArmed, _bossLostHp, _lastEnemyKillByLaoda;
+        _overkillSaid, _openingTaken, _openingArmed, _bossLostHp, _lastEnemyKillByLaoda;
     private static double _laodaBackAt = -99, _mapVoteAt = -99;
     private static int _mapWatchGen;
     internal static bool BoughtInShop;
@@ -54,8 +55,9 @@ internal static partial class Banter
     {
         _combatId++;
         _comboSaid = _blockWastedSaid = _idleLongSaid = _hpLowSaid = _hpHalfSaid = _bossHalfSaid = false;
-        _overkillSaid = _bigHitSaid = _openingTaken = _openingArmed = _bossLostHp = _lastEnemyKillByLaoda = false;
+        _overkillSaid = _openingTaken = _openingArmed = _bossLostHp = _lastEnemyKillByLaoda = false;
         _drawsThisTurn = 0;
+        ResetCombatV3();
     }
 
     private static RunState? Run => RunManager.Instance.DebugOnlyGetState();
@@ -99,10 +101,14 @@ internal static partial class Banter
 
     // ---- combat ----
 
+    /// <summary>long_fight at round ~10, long_fight_2 at ~20, speechless from ~30 (again every ~5 rounds after that).</summary>
     private static void LongFight(CombatState cs)
     {
-        if (cs.RoundNumber == LongFightRound && cs.CurrentSide == CombatSide.Player)
-            _ = Later(1.5, () => SayCapped("long_fight", Per.Combat));
+        if (cs.CurrentSide != CombatSide.Player) return;
+        int r = cs.RoundNumber;
+        if (AbsurdRound(r)) return;
+        if (r == Th.LongFight2) _ = Later(1.5, () => SayCapped("long_fight_2", Per.Combat));
+        else if (r == Th.LongFight) _ = Later(1.5, () => SayCapped("long_fight", Per.Combat));
     }
 
     /// <summary>
@@ -135,13 +141,20 @@ internal static partial class Banter
     {
         if (boss.MaxHp <= 0) return false;
         double ratio = (double)boss.CurrentHp / boss.MaxHp;
-        if (!_hpLowSaid && ratio <= HpLow)
+        if (!_hpCritSaid && boss.CurrentHp <= Th.HpCrit)
+        {
+            // hp_crit (台词库 v3): a few HP left, before hp_low and hp_half
+            _hpCritSaid = Say("hp_crit");
+            if (_hpCritSaid) _hpLowSaid = _hpHalfSaid = true;
+            return true;
+        }
+        if (!_hpLowSaid && ratio <= Th.HpLow)
         {
             _hpLowSaid = Say("hp_low");
             if (_hpLowSaid) _hpHalfSaid = true;
             return true;
         }
-        if (!_hpHalfSaid && ratio < HpHalf)
+        if (!_hpHalfSaid && ratio < Th.HpHalf)
         {
             _hpHalfSaid = Say("hp_half");
             return true;
@@ -154,13 +167,21 @@ internal static partial class Banter
     {
         if (target.Player is { } mate && IsMate(mate))
         {
-            if (result.UnblockedDamage >= BumpMin && !target.IsDead) SayCapped("bump", Per.Combat, actor: mate);
+            if (target.IsDead || result.UnblockedDamage <= 0) return;
+            // mate_hp_low (台词库 v3) first: the more specific line takes the moment
+            if (target.MaxHp > 0 && target.CurrentHp <= target.MaxHp * Th.MateHpLow && !Capped("mate_hp_low", Per.Combat)
+                && SayCapped("mate_hp_low", Per.Combat, actor: mate)) return;
+            if (result.UnblockedDamage < Th.Bump) return;
+            // in the enemy turn bump waits for the turn's end, where big_intent goes first (BanterV3.cs)
+            if (_enemySide) { _pendingBump ??= mate; return; }
+            SayCapped("bump", Per.Combat, actor: mate);
             return;
         }
         if (target.Side != CombatSide.Enemy) return;
         bool byLaoda = IsBoss(dealer) || IsBoss(cardSource?.Owner);
-        if (byLaoda && !_overkillSaid && result.OverkillDamage >= OverkillMin) { _overkillSaid = Say("overkill"); return; }
-        if (byLaoda && !_bigHitSaid && result.TotalDamage >= BigHitMin) { _bigHitSaid = Say("big_hit"); return; }
+        if (byLaoda && Absurd("hit", (double)result.TotalDamage, Th.HitTop)) return;
+        if (byLaoda && !_overkillSaid && result.OverkillDamage >= Th.Overkill) { _overkillSaid = Say("overkill"); return; }
+        if (byLaoda && BigHit((double)result.TotalDamage)) return;
         if (!_bossHalfSaid && !target.IsDead && CurrentRoomType == RoomType.Boss && target.CurrentHp * 2 <= target.MaxHp
             && target.CombatState is { } cs && cs.Enemies.Where(e => e.IsAlive).All(e => e.MaxHp <= target.MaxHp))
             _bossHalfSaid = Say("boss_half");
@@ -176,13 +197,14 @@ internal static partial class Banter
     {
         if (fromHandDraw || !IsBoss(card.Owner)) return;
         _drawsThisTurn++;
-        if (_drawsThisTurn == BigDrawCards) SayCapped("big_draw", Per.Combat);
+        if (_drawsThisTurn == Th.BigDraw) SayCapped("big_draw", Per.Combat);
     }
 
     internal static void OnEnemyDeath(Creature creature, CardModel? source)
     {
         _lastEnemyKillByLaoda = source != null && IsBoss(source.Owner);
         if (!_lastEnemyKillByLaoda) return;
+        MultiKill(creature, source!);
         RoomType? type = CurrentRoomType;
         // the last enemy of a Boss fight: boss_kill comes at CombatWon instead
         if (type == RoomType.Boss && creature.CombatState is { } cs && cs.Enemies.All(e => e == creature || !e.IsAlive)) return;
@@ -219,18 +241,26 @@ internal static partial class Banter
         }
         Player? boss = Run?.Players.FirstOrDefault(IsBoss);
         if (boss == null || boss.Creature.IsDead || _bossLostHp) return;
-        _ = Later(1.0, () => SayCapped("combat_clean", Per.Act, overlay: true));
+        // 老大 untouched but a teammate lost HP: combat_clean_mate instead (台词库 v3), same cap
+        string t = _mateLostHp && _rows.ContainsKey("combat_clean_mate") ? "combat_clean_mate" : "combat_clean";
+        _ = Later(1.0, () => SayCapped(t, Per.Act, capKey: "combat_clean", overlay: true));
     }
 
     internal static void OnHpChanged(Creature creature, decimal delta)
     {
-        if (!IsBoss(creature) || delta >= 0) return;
-        if (CombatManager.Instance.IsInProgress) { _bossLostHp = true; return; }
+        if (delta >= 0) return;
+        if (!IsBoss(creature))
+        {
+            if (creature.Player is { } mate && IsMate(mate) && CombatManager.Instance.IsInProgress) MateLostHp(mate, delta);
+            return;
+        }
+        if (CombatManager.Instance.IsInProgress) { _bossLostHp = true; _laodaLostTurn = _turn; return; }
         if (CurrentRoomType == RoomType.Event && !creature.IsDead) Say("event_hp_cost", overlay: true);
     }
 
-    internal static void OnDebuff(PowerModel power, decimal amount)
+    internal static void OnDebuff(PowerModel power, decimal amount, Creature? applier)
     {
+        if (amount > 0) Stacks(power, applier);
         if (amount <= 0 || !IsBoss(power.Owner)) return;
         string? t = power is VulnerablePower ? "debuff_vuln" : power is WeakPower ? "debuff_weak" : null;
         if (t != null) SayCapped(t, Per.Combat, capKey: "debuff");
@@ -298,7 +328,7 @@ internal static partial class Banter
         switch (CurrentRoomType)
         {
             case RoomType.Shop:
-                if (boss.Gold >= HoardGold && !Capped("shop_hoard", Per.Act)) SayCapped("shop_hoard", Per.Act, overlay: true);
+                if (boss.Gold >= RunJit("shop_hoard", HoardGold) && !Capped("shop_hoard", Per.Act)) SayCapped("shop_hoard", Per.Act, overlay: true);
                 else if (!BoughtInShop) SayCapped("shop_leave_none", Per.Act, overlay: true);
                 break;
             case RoomType.Event:
@@ -309,12 +339,13 @@ internal static partial class Banter
         }
     }
 
-    /// <summary>老大 voted for a map node (FollowMapVote): route_* lines, elite_pick.</summary>
-    internal static void OnMapVote(MapPointType type)
+    /// <summary>老大 voted for a map node (FollowMapVote): route_* lines, elite_pick, route_boss_* (台词库 v3).</summary>
+    internal static void OnMapVote(MapPoint point)
     {
         _mapVoteAt = Now;
-        switch (type)
+        switch (point.PointType)
         {
+            case MapPointType.Boss: RouteBoss(point); break;
             case MapPointType.Elite:
                 if (Count("elite_room", Per.Act) >= 1 && !Capped("route_elite_again", Per.Act)) SayCapped("route_elite_again", Per.Act, overlay: true);
                 else Say("elite_pick", overlay: true);
@@ -331,10 +362,10 @@ internal static partial class Banter
     {
         if (!Team.Active || Switches.Talk == "off" || Capped("map_idle", Per.Act)) return;
         int gen = ++_mapWatchGen;
-        _ = MapWatch(screen, gen);
+        _ = MapWatch(screen, gen, Jit(MapIdleSeconds));
     }
 
-    private static async System.Threading.Tasks.Task MapWatch(NMapScreen screen, int gen)
+    private static async System.Threading.Tasks.Task MapWatch(NMapScreen screen, int gen, double idleSeconds)
     {
         try
         {
@@ -345,7 +376,7 @@ internal static partial class Banter
                 if (gen != _mapWatchGen || !Team.Active || !GodotObject.IsInstanceValid(screen) || !screen.IsOpen || _mapVoteAt >= start) return;
                 if (((SceneTree)Engine.GetMainLoop()).Paused) continue;
                 idle += 1.0;
-                if (idle < MapIdleSeconds) continue;
+                if (idle < idleSeconds) continue;
                 SayCapped("map_idle", Per.Act, overlay: true);
                 return;
             }
@@ -359,7 +390,11 @@ internal static partial class Banter
         int act = rs.CurrentActIndex;
         if (act <= 0 || !Team.Active) return;
         bool last = act == rs.Acts.Count - 1;
-        _ = Later(2.0, () => { if (last) SayCapped("act_final", Per.Run, overlay: true); else SayCapped("act_start", Per.Act, overlay: true); });
+        // per-act line (台词库 v3) half the time, else the general one; same caps
+        string id = "act_start_" + rs.Act.Id.Entry;
+        StretcherSpireMod.Note($"banter act entered: {rs.Act.Id.Entry} (index {act})");
+        string t = _rows.ContainsKey(id) && Coin() ? id : last ? "act_final" : "act_start";
+        _ = Later(2.0, () => { if (last) SayCapped(t, Per.Run, capKey: "act_final", overlay: true); else SayCapped(t, Per.Act, capKey: "act_start", overlay: true); });
     }
 
     // ---- rewards ----
@@ -379,7 +414,7 @@ internal static partial class Banter
                 CardModel? got = _deckBefore == null ? null : player.Deck.Cards.FirstOrDefault(c => !_deckBefore.Contains(c));
                 _deckBefore = null;
                 if (got == null) return;   // an alternative to a card (or nothing new in the deck)
-                if (player.Deck.Cards.Count >= HeavyDeckCards && !Capped("heavy_deck", Per.Run)) SayCapped("heavy_deck", Per.Run, overlay: true);
+                if (player.Deck.Cards.Count >= RunJit("heavy_deck", HeavyDeckCards) && !Capped("heavy_deck", Per.Run)) SayCapped("heavy_deck", Per.Run, overlay: true);
                 else if (got.Rarity == CardRarity.Rare) Say("card_rare", overlay: true);
                 else Say("card", overlay: true, chanceScale: 0.5);
                 break;
@@ -453,9 +488,9 @@ internal static class BanterShuffle
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterPowerAmountChanged))]
 internal static class BanterDebuff
 {
-    private static void Prefix(PowerModel power, decimal amount)
+    private static void Prefix(PowerModel power, decimal amount, Creature? applier)
     {
-        try { Banter.OnDebuff(power, amount); }
+        try { Banter.OnDebuff(power, amount, applier); }
         catch (Exception e) { StretcherSpireMod.Note("banter debuff failed: " + e.Message); }
     }
 }

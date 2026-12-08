@@ -44,9 +44,9 @@ internal static partial class Banter
     private const int Self = -2, Other = -3;
     private const double Cooldown = 8.0, ActionWindow = 1.0, ReplyDelay = 2.2, Seconds = 3.0, MilestoneGap = 3.0;
     private static readonly HashSet<string> Milestones = new() { "party_start", "boss_start", "victory", "defeat", "mate_down", "mate_back", "tactic_first", "tactic_kill", "tactic_drool", "treasure_slip", "treasure_boss_win", "treasure_mate_win",
-        "laoda_down", "laoda_back", "mate_down_last", "defeat_early" };
+        "laoda_down", "laoda_back", "mate_down_last", "defeat_early", "mate_down_safe" };
     /// <summary>Kill-moment triggers: they share their own 1 s window so block/hurt of the same card cannot crowd them out.</summary>
-    private static readonly HashSet<string> KillLike = new() { "kill", "kill_elite", "overkill", "big_hit" };
+    private static readonly HashSet<string> KillLike = new() { "kill", "kill_elite", "overkill", "big_hit", "big_hit_2", "big_hit_3", "speechless", "speechless_again" };
     /// <summary>Opening milestones, kept <see cref="MilestoneGap"/> apart (a later one waits; character lines "char_*" too).</summary>
     private static readonly HashSet<string> Spaced = new() { "party_start", "boss_start", "tactic_first", "tactic_kill", "tactic_drool" };
     private static bool IsMilestone(string t) => Milestones.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal);
@@ -169,17 +169,22 @@ internal static partial class Banter
         VfxColor color = mate.Character.SpeechBubbleColor;
         NSpeechBubbleVfx? bubble = null;
         Node? parent = null;
-        NRestSiteCharacter? rest = NRestSiteRoom.Instance?.Characters.FirstOrDefault(c => GodotObject.IsInstanceValid(c) && c.Player == mate);
+        // the map can open over a finished combat or rest site: then speak from the panel, on the layer above the map
+        bool mapOpen = MapOpen;
+        string where = "";
+        NRestSiteCharacter? rest = mapOpen ? null : NRestSiteRoom.Instance?.Characters.FirstOrDefault(c => GodotObject.IsInstanceValid(c) && c.Player == mate);
         if (rest != null)
         {
             Control hb = rest.Hitbox;
             bubble = NSpeechBubbleVfx.Create(text, DialogueSide.Left, hb.GlobalPosition + new Vector2(hb.Size.X * 0.75f, hb.Size.Y * 0.2f), Seconds, color);
             parent = overlay ? Overlay() : rest.GetParent();
+            where = "rest site";
         }
-        else if (NCombatRoom.Instance?.GetCreatureNodeIncludingDying(mate.Creature) is { } node && GodotObject.IsInstanceValid(node))
+        else if (!mapOpen && NCombatRoom.Instance?.GetCreatureNodeIncludingDying(mate.Creature) is { } node && GodotObject.IsInstanceValid(node))
         {
             bubble = NSpeechBubbleVfx.Create(text, mate.Creature, Seconds, color);
             parent = overlay ? Overlay() : NCombatRoom.Instance.CombatVfxContainer;
+            where = "body";
         }
         else if (NRun.Instance?.GlobalUi?.MultiplayerPlayerContainer?.GetChildren().OfType<NMultiplayerPlayerState>()
                      .FirstOrDefault(st => GodotObject.IsInstanceValid(st) && st.Player == mate && st.IsVisibleInTree()) is { } panel)
@@ -187,6 +192,15 @@ internal static partial class Banter
             // no body on screen (events, shop, map): speak from the teammate's row in the multiplayer player panel
             bubble = NSpeechBubbleVfx.Create(text, DialogueSide.Left, panel.GlobalPosition + new Vector2(panel.Size.X, panel.Size.Y * 0.5f), Seconds, color);
             parent = Overlay();
+            where = mapOpen ? "panel, map open" : "panel";
+        }
+        else if (mapOpen || !CombatManager.Instance.IsInProgress)
+        {
+            // 0.0.19: no usable panel out of combat (or over the map): a fixed spot at the left edge, per seat
+            Vector2 size = NGame.Instance?.GetViewport()?.GetVisibleRect().Size ?? new Vector2(1920, 1080);
+            bubble = NSpeechBubbleVfx.Create(text, DialogueSide.Left, new Vector2(size.X * 0.08f, size.Y * (0.30f + 0.12f * slot)), Seconds, color);
+            parent = Overlay();
+            where = "left edge";
         }
         if (bubble == null || parent == null)
         {
@@ -197,7 +211,7 @@ internal static partial class Banter
         IgnoreMouse(bubble);
         parent.AddChildSafely(bubble);
         LastSpoke[slot] = Now;
-        StretcherSpireMod.Note($"banter [{trigger}] {Name(slot)}: {text}");
+        StretcherSpireMod.Note($"banter [{trigger}] {Name(slot)}: {text} ({where})");
         return true;
     }
 
@@ -221,32 +235,35 @@ internal static partial class Banter
 
     // ---- triggers ----
 
-    /// <summary>Block 老大 gains in one turn before 前担 praises it (at End Turn, at most once per combat).</summary>
+    /// <summary>Block 老大 gains in one turn before 前担 praises it (at End Turn, at most once per combat); ±20% per combat.</summary>
     private const decimal BlockTotal = 20;
-    /// <summary>Cards 老大 plays in one turn before 无限循环 (counted per play, replays not; at most once per combat).</summary>
+    /// <summary>Cards 老大 plays in one turn before 无限循环 (counted per play, replays not; at most once per combat); ±20% per combat.</summary>
     private const int InfiniteCards = 12;
-    /// <summary>Seconds 老大 does nothing on 老大's own turn before 老大发呆 (at most once per combat).</summary>
+    /// <summary>Seconds 老大 does nothing on 老大's own turn before 老大发呆 (at most once per combat); ±20% per combat.</summary>
     private const double IdleSeconds = 25;
 
     /// <summary>Counts turn starts (both sides), for the per-turn caps.</summary>
     private static int _turn;
     private static decimal _blockThisTurn;
     private static int _cardsThisTurn, _hurtTurn = -1, _endTurnTurn = -1;
-    private static bool _blockSaid, _infiniteSaid, _idleSaid, _leaveSaid;
+    private static bool _infiniteSaid, _idleSaid, _leaveSaid;
     private static double _bossActiveAt;
 
     internal static void OnCombatSetUp()
     {
-        _blockSaid = _infiniteSaid = _idleSaid = _leaveSaid = false;
+        _infiniteSaid = _idleSaid = _leaveSaid = false;
         ResetCombatV2();
         _blockThisTurn = 0;
         _cardsThisTurn = 0;
         _turn++;
+        _enemySide = false;
     }
 
     internal static void OnTurnStarted(CombatState cs)
     {
+        EnemyTurnOver(cs);
         _turn++;
+        _enemySide = cs.CurrentSide == CombatSide.Enemy;
         _blockThisTurn = 0;
         _cardsThisTurn = 0;
         _drawsThisTurn = 0;
@@ -299,14 +316,18 @@ internal static partial class Banter
     {
         if (_endTurnTurn == _turn) return;   // 老大先请 can hold the press and send it again
         _endTurnTurn = _turn;
-        if (!_blockWastedSaid && _blockThisTurn >= BlockWastedTotal && NoEnemyAttacks(boss))
+        double block = (double)_blockThisTurn;
+        if (Absurd("block", block, Th.BlockTop)) return;
+        if (!_blockWastedSaid && block >= Th.BlockWasted && NoEnemyAttacks(boss))
         {
             _blockWastedSaid = Say("block_wasted");
             return;
         }
-        if (!_blockSaid && _blockThisTurn >= BlockTotal)
+        // block tiers (台词库 v3): the highest tier reached, each once per combat
+        int tier = block >= Th.Block3 ? 3 : block >= Th.Block2 ? 2 : block >= Th.Block1 ? 1 : 0;
+        if (tier > 0 && !_blockTierSaid[tier])
         {
-            _blockSaid = Say("block");
+            _blockTierSaid[tier] = Say(tier == 1 ? "block" : "block_turn_" + tier);
             return;
         }
         var pcs = boss.PlayerCombatState;
@@ -320,8 +341,10 @@ internal static partial class Banter
         _bossActiveAt = Now;
         if (!play.IsFirstInSeries) return;
         _cardsThisTurn++;
-        if (_cardsThisTurn == InfiniteCards && !_infiniteSaid) _infiniteSaid = Say("infinite");
-        else if (_cardsThisTurn == ComboCards && !_comboSaid) _comboSaid = Say("combo");
+        if (Absurd("cards", _cardsThisTurn, Th.CardsTop)) return;
+        if (_cardsThisTurn == Th.Infinite && !_infiniteSaid) _infiniteSaid = Say("infinite");
+        else if (_cardsThisTurn == Th.Combo2 && !_combo2Said) _combo2Said = Say("combo_2");
+        else if (_cardsThisTurn == Th.Combo && !_comboSaid) _comboSaid = Say("combo");
     }
 
     internal static void BossActed() => _bossActiveAt = Now;
@@ -372,14 +395,14 @@ internal static partial class Banter
                 double still = Now - _bossActiveAt;
                 if (!_idleSaid)
                 {
-                    if (still < IdleSeconds) continue;
+                    if (still < Th.Idle) continue;
                     _idleSaid = Say("idle");
                     if (!_idleSaid) return;           // idle_long only follows a shown idle line
                     continue;
                 }
                 // idle_long (台词库 v2): 老大 still does nothing after IdleLongSeconds, once per combat
                 if (_idleLongSaid) return;
-                if (still < IdleLongSeconds) continue;
+                if (still < Th.IdleLong) continue;
                 _idleLongSaid = Say("idle_long");
                 return;
             }
@@ -425,7 +448,7 @@ internal static class BanterKill
             if (creature.Side == CombatSide.Enemy) Banter.OnEnemyDeath(creature, source);
             else if (Banter.IsBoss(creature)) Banter.OnLaodaDown();
             else if (creature.Player is { } mate && Banter.IsMate(mate))
-                Banter.Say(Banter.OtherMateAlive(mate) ? "mate_down" : "mate_down_last", allowDead: true, actor: mate);
+                Banter.Say(Banter.MateDownTrigger(mate), allowDead: true, actor: mate);
         }
         catch (Exception e) { StretcherSpireMod.Note("banter kill failed: " + e.Message); }
     }

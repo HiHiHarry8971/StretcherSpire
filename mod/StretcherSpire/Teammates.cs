@@ -104,8 +104,8 @@ internal static class FollowMapVote
         finally { _inside = false; }
         try
         {
-            if (RunManager.Instance.DebugOnlyGetState()?.Map?.GetPoint(destination.Value.coord)?.PointType is { } type)
-                Banter.OnMapVote(type);   // elite_pick, route_* (台词库 v2)
+            if (RunManager.Instance.DebugOnlyGetState()?.Map?.GetPoint(destination.Value.coord) is { } point)
+                Banter.OnMapVote(point);   // elite_pick, route_* (台词库 v2), route_boss_* (v3)
         }
         catch (Exception e) { StretcherSpireMod.Note("banter elite_pick failed: " + e.Message); }
     }

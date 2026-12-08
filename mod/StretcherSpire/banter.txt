@@ -5,7 +5,8 @@
 #   富文本：[jitter]…[/jitter]  [sine]…[/sine]  [gold]…[/gold]  [red] [blue] [green] [orange] [purple] [aqua]
 # 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat
 #   elite_pick infinite leave_lethal shop_remove idle（0.0.17），下面 v1 的全部 mate_*，宝箱和队友角色（char_*），
-#   以及台词库 v2 里除下面几个以外的全部时机（0.0.18）。
+#   以及台词库 v2 里除下面几个以外的全部时机（0.0.18），台词库 v3 和失语（0.0.19）。
+# 按数值触发的门槛每场随机浮动约 ±20%（代码里），这里不用管。
 # 还没接（要先定义）：misplay mate_good_play。
 # 还没接（台词库 v2，钩子没查到或要手写表）：relic_cursed event_gamble event_gamble_lose shop_pricey lethal_intent swap_talk。
 
@@ -201,3 +202,89 @@ campfire_snore | 前担 | 嘘——老大在梦里打 [gold]Boss[/gold]！
 campfire_drool | 后担 | 第三桶了。
 campfire_fire_out | 前担 | 火灭了，老大的气场还亮着！
 rest | 后担 | 老大流口水的样子，像极了智慧。
+
+# ---- 台词库 v3（docs/danjia-voice.md，已批 2026-12-08，docs/banter-review-2.md）----
+# 老大没挨打，小弟替老大挨了（敌人回合结束时；挨打的那位先说）
+big_intent | 前担 | [jitter]打我！别碰老大！[/jitter] | 后担 | 它真听你的。
+big_intent | 前担 | 小的皮厚，老大接着睡！
+big_intent | 前担 | 这一下，小的替老大收了！
+big_intent | 后担 | 这刀记老大账上，我先垫。
+big_intent | 后担 | 挨打这活儿，归我们。
+big_intent | 后担 | 老大一根汗毛没动。
+big_intent | 后担 | 垫背是本职工作。
+
+# 下一格是 Boss（时机名 = route_boss_ + Boss 遭遇 id；没认出来的用 route_boss_near）
+route_boss_near | 后担 | 前面那个大头像，不太友善。
+route_boss_CEREMONIAL_BEAST_BOSS | 后担 | 前面那头会犁地，别挡道。
+route_boss_THE_KIN_BOSS | 后担 | 前面一个祭司，带一群伴舞。
+route_boss_VANTOM_BOSS | 后担 | 前面那位甩墨水，还滑手。
+route_boss_LAGAVULIN_MATRIARCH_BOSS | 后担 | 前面那位在睡，跟老大一样。
+route_boss_SOUL_FYSH_BOSS | 后担 | 前面那条鱼，摸不着。
+route_boss_WATERFALL_GIANT_BOSS | 后担 | 前面那位在憋气，会炸。 | 前担 | [jitter]老大先炸了它！[/jitter]
+route_boss_KAISER_CRAB_BOSS | 后担 | 前面那只蟹，两边夹人。 | 前担 | [jitter]螃蟹！老大今晚加餐！[/jitter]
+route_boss_KNOWLEDGE_DEMON_BOSS | 后担 | 那位爱出题，老大别交白卷。
+route_boss_THE_INSATIABLE_BOSS | 后担 | 前面那位流口水，比老大还多。
+route_boss_AEONGLASS_BOSS | 后担 | 前面那位，眼睛射激光。 | 前担 | 五百多血？老大慢慢砍！
+route_boss_QUEEN_BOSS | 后担 | 前面那位，要砍老大的头。 | 前担 | [jitter]先砍小的！[/jitter]
+route_boss_TEST_SUBJECT_BOSS | 后担 | 前面那位，倒了还会爬起来。 | 前担 | 会复活？跟小的们学的！
+route_boss_second | 后担 | 还有一个？担架加班了。
+
+# 一回合叠的格挡：一档 block（第一张审批单的两句也在这），二档 block_turn_2，三档 block_turn_3
+block | 前担 | 老大这是铁桶阵！
+block | 后担 | 缩着也是一种美。
+block_turn_2 | 前担 | [jitter]城墙！老大砌了城墙！[/jitter]
+block_turn_2 | 后担 | 这么厚，敌人都看不见了。
+block_turn_3 | 前担 | [jitter]老大本人就是一座塔！[/jitter]
+block_turn_3 | 后担 | 再叠，担架要压塌了。
+
+# 小弟自己残血（残血的那位说；“我还行……大概。”是第一张审批单的，留给后担）
+mate_hp_low | 前担 | [jitter]小伤！不碍事！[/jitter]
+mate_hp_low | 前担 | 只剩一口气，也给老大喊！
+mate_hp_low | 前担 | 小的还能抬，老大别下来！
+mate_hp_low | 后担 | 血不多，手还稳。
+mate_hp_low | 后担 | 再挨一下，换老大抬我。
+mate_hp_low | 后担 | 没事，就是有点透风。
+mate_hp_low | 后担 | 我还行……大概。
+
+# 按大小分档
+combo_2 | 前担 | [jitter]十连！老大手冒烟了！[/jitter] | 后担 | 这回合比我一辈子长。
+big_hit_2 | 前担 | [jitter]这一下，山都得让路！[/jitter]
+big_hit_3 | 后担 | 数字太长，我数不过来。
+multi_kill | 前担 | [jitter]一石二鸟！[/jitter]
+multi_kill_3 | 前担 | [jitter]一锅端！老大威武！[/jitter] | 后担 | 排队倒，挺有纪律。
+hp_crit | 前担 | [jitter]一丝血！老大最帅的时候！[/jitter] | 后担 | 都别喘气，老大怕吹。
+long_fight_2 | 后担 | 老大，天都亮了。
+
+# 按幕、按队友角色
+act_start_HIVE | 后担 | 这一幕，全是虫子。
+act_start_GLORY | 后担 | 楼顶风大，给老大盖好。
+char_IRONCLAD | 前担 | 铁甲在此，老大躺稳！
+char_SILENT | 后担 | 嘘，猎人干活不出声。
+char_FOOL | 前担 | 哇、啾、叽！给老大奏一曲！
+
+# 常说的多备几句
+potion | 前担 | 一口闷！老大海量！
+potion | 后担 | 喝完了，瓶子我扛。
+rest | 后担 | 老大睡吧，我数羊。
+rest | 前担 | 一觉醒来，老大又精神了！
+smith | 前担 | [gold]升级[/gold]！老大的牌在发光！
+smith | 后担 | 敲了一宿，手都麻了。
+skip_card | 后担 | 都不配进老大的卡组。
+kill | 前担 | 老大点谁，谁就倒！
+kill | 后担 | 又一个，记老大账上。
+boss_start | 前担 | [jitter][gold]Boss[/gold]！全员护驾！[/jitter]
+boss_start | 后担 | 大的来了，担架绑紧。
+victory | 前担 | [jitter]登顶！担架没散！[/jitter] | 后担 | 上来了，腰也断了。
+defeat | 后担 | 塔太高，担架太短。 | 前担 | 下把老大一定躺赢！
+
+# 小弟替老大挨打
+combat_clean_mate | 后担 | 老大没掉血，我掉了。
+mate_down_safe | 自己 | 老大没事吧？那就好……
+
+# 失语（老大原话）：数字离谱到最高档时；同一场再来，第二组来得更快
+speechless | 前担 | ……
+speechless | 后担 | ……
+speechless_again | 前担 | （五体投地）
+speechless_again | 后担 | （五体投地）
+speechless_again | 前担 | 无语。
+speechless_again | 后担 | 无语。
