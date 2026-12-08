@@ -1,8 +1,11 @@
 # Build the Stretcher Spire mod and copy it into <game>\mods\StretcherSpire\.
 # Remove it again with -Uninstall. Only the mod's own files are copied; no game files are touched.
+# Ships the network with fp16 weights (out\onnx\ironclad.fp16w.onnx, about 39 MB, docs/model-size.md);
+# -Fp32Model ships the full fp32 export instead (about 73 MB). Either is installed as ironclad.onnx.
 param(
     [Parameter(Mandatory = $true)][string]$GameDir,
-    [switch]$Uninstall
+    [switch]$Uninstall,
+    [switch]$Fp32Model
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -29,10 +32,13 @@ foreach ($f in $files) {
 }
 # The Ironclad network (made by dev\export_onnx.py) and AlphaDefect's vocabulary, which the teammates' encoder needs.
 $catalog = Join-Path $root "upstream\AlphaDefect-Public\game-v0.114.0\engine\catalog"
-$data = @((Join-Path $root "out\onnx\ironclad.onnx"), (Join-Path $catalog "vocab.txt"), (Join-Path $catalog "aliases.txt"), (Join-Path $catalog "no_downside_relics.txt"))
+$model = Join-Path $root ("out\onnx\" + $(if ($Fp32Model) { "ironclad.onnx" } else { "ironclad.fp16w.onnx" }))
+if (-not (Test-Path $model)) { throw "missing $model (.venv\Scripts\python.exe dev\export_onnx.py, then dev\compress_onnx.py for the fp16 one)" }
+Copy-Item $model (Join-Path $target "ironclad.onnx") -Force
+$data = @((Join-Path $catalog "vocab.txt"), (Join-Path $catalog "aliases.txt"), (Join-Path $catalog "no_downside_relics.txt"))
 foreach ($p in $data) {
-    if (-not (Test-Path $p)) { throw "missing $p (ironclad.onnx: .venv\Scripts\python.exe dev\export_onnx.py; vocabulary: scripts\setup_windows.ps1)" }
+    if (-not (Test-Path $p)) { throw "missing $p (vocabulary: scripts\setup_windows.ps1)" }
     Copy-Item $p $target -Force
 }
-"Installed to $target"
+"Installed to $target (model: $(Split-Path -Leaf $model), $([math]::Round((Get-Item $model).Length / 1MB)) MB)"
 "Log: $env:APPDATA\SlayTheSpire2\StretcherSpire\spike.log"

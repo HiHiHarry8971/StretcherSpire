@@ -9,7 +9,8 @@ param(
     [int]$Count = 3,
     [string]$Out = "out\policy\run.jsonl",
     [switch]$NoBuild,
-    [switch]$EncodeAll
+    [switch]$EncodeAll,
+    [string]$Model = "out\onnx\ironclad.onnx"
 )
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -24,5 +25,5 @@ if (-not $NoBuild) {
 New-Item -ItemType Directory -Force (Split-Path (Join-Path $root $Out)) | Out-Null
 $extra = @()
 if ($EncodeAll) { $extra += "--encode-all" }
-& $dotnet (Join-Path $engine "bin\Release\net9.0\Sts2Headless.dll") policy (Join-Path $root "out\onnx\ironclad.onnx") `
+& $dotnet (Join-Path $engine "bin\Release\net9.0\Sts2Headless.dll") policy (Join-Path $root $Model) `
     (Join-Path $up "..\seeds\R1.json") $First $Count (Join-Path $root $Out) @extra
