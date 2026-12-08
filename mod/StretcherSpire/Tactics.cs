@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
+using MegaCrit.Sts2.Core.Runs;
 using StretcherSpire.Ai;
 
 namespace StretcherSpire;
@@ -31,15 +32,32 @@ internal enum Tactic
 /// <summary>
 /// Asks 老大 once per combat, before the teammates' first move, how to fight: the game's generic popup (NGenericPopup /
 /// NVerticalPopup) with its two buttons relabelled, a third made by duplicating one, and a checkbox "以后都这么打" that
-/// remembers the answer in tactic.txt beside switches.txt (switch <c>tactic = ask</c> forgets it). If the popup cannot be
+/// remembers the answer for the rest of this act of this run only (0.1.0: in memory, keyed by the RunState and act index,
+/// so a new run, the run's end and each new act ask again; switch <c>tactic = ask</c> never remembers, <c>first|kill|drool</c>
+/// force a tactic and never ask). If the popup cannot be
 /// shown, is closed without an answer, or gets no answer in <see cref="AnswerSeconds"/>, the tactic is <see cref="Tactic.Plain"/>
 /// (teammates first, as in 0.0.10) and nothing is remembered.
 /// </summary>
 internal static class Tactics
 {
     private const double AnswerSeconds = 600;
-    private static readonly string FilePath = Path.Combine(
+    /// <summary>Before 0.1.0 the ticked answer was kept here for good; now only deleted when found.</summary>
+    private static readonly string LegacyFilePath = Path.Combine(
         System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "SlayTheSpire2", "StretcherSpire", "tactic.txt");
+
+    /// <summary>
+    /// The question's title per act (index 0, 1, 2+). Proposed texts for acts 2 and 3, pending 老大's approval: change here.
+    /// </summary>
+    internal static readonly string[] Titles =
+    {
+        "老大，这仗怎么打？",
+        "老大，第二幕了，这仗怎么打？",
+        "老大，最后一幕，这仗怎么打？",
+    };
+
+    /// <summary>The "以后都这么打" answer: valid only in the run (RunState reference) and act it was given in.</summary>
+    private static (Tactic Pick, object? Run, int Act)? _remembered;
+    private static bool _legacyChecked;
 
     /// <summary>The answer for this combat (what 老大 picked); null until asked.</summary>
     private static Tactic? _picked;
@@ -68,11 +86,11 @@ internal static class Tactics
             if (t != null)
             {
                 _picked = t;
-                StretcherSpireMod.Note($"tactic: {t} ({(Forced() != null ? "switch" : "remembered in tactic.txt")})");
+                StretcherSpireMod.Note($"tactic: {t} ({(Forced() != null ? "switch" : "remembered for this act")})");
             }
             else
             {
-                (Tactic pick, bool remember)? a = await Ask();
+                (Tactic pick, bool remember)? a = await Ask(Title());
                 _picked = a?.pick ?? Tactic.Plain;
                 if (a == null) StretcherSpireMod.Note("tactic: no answer, 小弟开路 (as in 0.0.10)");
                 else
@@ -106,30 +124,53 @@ internal static class Tactics
         _ => null,
     };
 
+    private static (RunState? Run, int Act) Where()
+    {
+        RunState? rs = RunManager.Instance.DebugOnlyGetState();
+        return (rs, rs?.CurrentActIndex ?? -1);
+    }
+
+    private static string Title()
+    {
+        try { int act = Where().Act; return Titles[Math.Clamp(act, 0, Titles.Length - 1)]; }
+        catch (Exception e) { StretcherSpireMod.Note("tactic: title failed: " + e.Message); return Titles[0]; }
+    }
+
     private static Tactic? Remembered()
     {
         try
         {
-            if (Switches.Tactic == "ask")
+            if (!_legacyChecked)
             {
-                if (File.Exists(FilePath)) { File.Delete(FilePath); StretcherSpireMod.Note("tactic: tactic.txt forgotten (switch tactic=ask)"); }
+                _legacyChecked = true;
+                if (File.Exists(LegacyFilePath)) { File.Delete(LegacyFilePath); StretcherSpireMod.Note("tactic: old tactic.txt deleted (the tick now lasts one act of one run)"); }
+            }
+            if (_remembered is not { } r) return null;
+            var (run, act) = Where();
+            if (Switches.Tactic == "ask" || run == null || !ReferenceEquals(r.Run, run) || r.Act != act)
+            {
+                _remembered = null;
+                StretcherSpireMod.Note(Switches.Tactic == "ask" ? "tactic: remembered answer dropped (switch tactic=ask)" : "tactic: remembered answer dropped (new run or new act), asking");
                 return null;
             }
-            if (!File.Exists(FilePath)) return null;
-            return Enum.TryParse(File.ReadAllText(FilePath).Trim(), true, out Tactic t) ? t : null;
+            return r.Pick;
         }
-        catch (Exception e) { StretcherSpireMod.Note("tactic: tactic.txt not read: " + e.Message); return null; }
+        catch (Exception e) { StretcherSpireMod.Note("tactic: remembered answer not read: " + e.Message); _remembered = null; return null; }
     }
 
     private static void Remember(Tactic t)
     {
         if (Switches.Tactic == "ask") return;
-        try { File.WriteAllText(FilePath, t.ToString().ToLowerInvariant()); }
-        catch (Exception e) { StretcherSpireMod.Note("tactic: tactic.txt not written: " + e.Message); }
+        try
+        {
+            var (run, act) = Where();
+            _remembered = run == null ? null : (t, run, act);
+        }
+        catch (Exception e) { StretcherSpireMod.Note("tactic: answer not remembered: " + e.Message); }
     }
 
     /// <summary>Shows the question; null when it cannot be shown or is closed or left without an answer.</summary>
-    private static async Task<(Tactic, bool)?> Ask()
+    private static async Task<(Tactic, bool)?> Ask(string title)
     {
         NGenericPopup? popup = null;
         try
@@ -146,7 +187,7 @@ internal static class Tactics
             NModalContainer.Instance.Add(popup);
             if (!ReferenceEquals(NModalContainer.Instance.OpenModal, popup)) { popup.QueueFree(); return null; }
             var vp = popup.GetNode<NVerticalPopup>("VerticalPopup");
-            vp.SetText("老大，这仗怎么打？", "");
+            vp.SetText(title, "");
             var answer = new TaskCompletionSource<Tactic>();
             NPopupYesNoButton first = vp.YesButton, kill = vp.NoButton;
             var drool = (NPopupYesNoButton)kill.Duplicate();

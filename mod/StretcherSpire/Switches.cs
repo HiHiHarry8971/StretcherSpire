@@ -44,8 +44,8 @@ internal static class Switches
     /// <summary>后担 may 手滑 on treasure: also vote for 老大's relic (off: never contests 老大, as in 0.0.10).</summary>
     internal static bool Slip = true;
     /// <summary>
-    /// The remembered combat tactic: "remembered" (default: the "以后都这么打" answer if any, else ask), "ask" (forget the
-    /// remembered answer and ask every combat), or force one: "first" (老大先请), "kill" (小弟开路，老大补刀), "drool" (本老大要流口水).
+    /// The remembered combat tactic: "remembered" (default: the "以后都这么打" answer if any, kept for the rest of that act of
+    /// that run only, else ask), "ask" (never remember, ask every combat), or force one: "first" (老大先请), "kill" (小弟开路，老大补刀), "drool" (本老大要流口水).
     /// </summary>
     internal static string Tactic = "remembered";
     /// <summary>How often teammates talk in speech bubbles: quiet (30%), normal (45%), chatty (60%) or off.</summary>

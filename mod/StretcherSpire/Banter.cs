@@ -49,7 +49,9 @@ internal static partial class Banter
     private static readonly HashSet<string> KillLike = new() { "kill", "kill_elite", "overkill", "big_hit", "big_hit_2", "big_hit_3", "speechless", "speechless_again" };
     /// <summary>Opening milestones, kept <see cref="MilestoneGap"/> apart (a later one waits; character lines "char_*" too).</summary>
     private static readonly HashSet<string> Spaced = new() { "party_start", "boss_start", "tactic_first", "tactic_kill", "tactic_drool" };
-    private static bool IsMilestone(string t) => Milestones.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal);
+    // route_boss_* (0.1.0): once per act and the only line about this act's Boss, so no roll and no cooldown
+    private static bool IsMilestone(string t) => Milestones.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal)
+        || t.StartsWith("route_boss_", StringComparison.Ordinal);
     private static bool IsSpaced(string t) => Spaced.Contains(t) || t.StartsWith("char_", StringComparison.Ordinal);
     private static readonly Random Rng = new(); // never the game's RNG: banter must not change the run
     private static Dictionary<string, List<Row>> _rows = new();
@@ -166,6 +168,7 @@ internal static partial class Banter
 
     private static bool Show(Player mate, int slot, string text, string trigger, bool overlay)
     {
+        if (_fillN != null && text.Contains("{N}")) text = text.Replace("{N}", _fillN);
         VfxColor color = mate.Character.SpeechBubbleColor;
         NSpeechBubbleVfx? bubble = null;
         Node? parent = null;
@@ -381,8 +384,13 @@ internal static partial class Banter
         catch (Exception e) { StretcherSpireMod.Note($"banter idle failed: {e.GetType().Name}: {e.Message}"); }
     }
 
+    private const int IdleTries = 3;
+    private const double IdleRetrySeconds = 8;
+
     private static async Task IdleWatch(CombatState cs, int turn)
     {
+        int tries = 0;
+        double retryAfter = 0;
         try
         {
             while (true)
@@ -395,9 +403,13 @@ internal static partial class Banter
                 double still = Now - _bossActiveAt;
                 if (!_idleSaid)
                 {
-                    if (still < Th.Idle) continue;
+                    if (still < Th.Idle + retryAfter) continue;
                     _idleSaid = Say("idle");
-                    if (!_idleSaid) return;           // idle_long only follows a shown idle line
+                    if (_idleSaid) continue;
+                    // 0.1.0: a missed roll (or a teammate still on cooldown) no longer ends the watch for the turn:
+                    // try again IdleRetrySeconds later, at most IdleTries times per turn
+                    if (++tries >= IdleTries) { StretcherSpireMod.Note($"banter idle: {tries} rolls this turn, no line"); return; }
+                    retryAfter += IdleRetrySeconds;
                     continue;
                 }
                 // idle_long (台词库 v2): 老大 still does nothing after IdleLongSeconds, once per combat

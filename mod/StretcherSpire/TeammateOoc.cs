@@ -322,6 +322,7 @@ internal static class TeammateRelicVotes
         if (_inside || !Switches.Treasure || !Team.Active || !LocalContext.IsMe(player))
             return;
         _inside = true;
+        TreasureVotesHidden.MatesCast = true;   // from here on the teammates' votes are theirs and may show
         try
         {
             var relics = __instance.CurrentRelics;
@@ -398,6 +399,42 @@ internal static class TeammateRelicVotes
         Banter.Say("treasure_slip", overlay: true, actor: mate);
         TreasureOutcome.Watch(mate);
         return true;
+    }
+}
+
+/// <summary>
+/// 宝箱 小弟等老大 (0.1.0): the game's random dummy votes for the teammates (VoteForDummyPlayers, cast when the chest
+/// opens) showed as their hands on the relics before 老大 voted. Display only: until <see cref="TeammateRelicVotes"/> casts
+/// the teammates' real votes (on 老大's vote), the treasure screens read an empty vote for them. The synchronizer's own
+/// vote list is untouched (it still holds the random votes as the fallback), so the chest can never wait on them.
+/// GetPlayerVote is read only by the treasure room UI.
+/// </summary>
+[HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), nameof(TreasureRoomRelicSynchronizer.GetPlayerVote))]
+internal static class TreasureVotesHidden
+{
+    internal static bool MatesCast = true;
+    private static readonly TreasureRoomRelicSynchronizer.PlayerVote NotYet = new() { index = null, voteReceived = false };
+
+    private static void Postfix(Player player, ref TreasureRoomRelicSynchronizer.PlayerVote __result)
+    {
+        try
+        {
+            if (MatesCast || !Switches.Treasure || !Team.Active || player == null || LocalContext.IsMe(player)) return;
+            NotYet.index = null;
+            NotYet.voteReceived = false;
+            __result = NotYet;
+        }
+        catch (Exception e) { MatesCast = true; StretcherSpireMod.Note("treasure: hiding the teammates' votes failed, shown: " + e.Message); }
+    }
+}
+
+[HarmonyPatch(typeof(TreasureRoomRelicSynchronizer), nameof(TreasureRoomRelicSynchronizer.BeginRelicPicking))]
+internal static class TreasureVotesHide
+{
+    private static void Prefix()
+    {
+        try { TreasureVotesHidden.MatesCast = false; }
+        catch (Exception e) { StretcherSpireMod.Note("treasure: hide reset failed: " + e.Message); }
     }
 }
 

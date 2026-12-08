@@ -70,9 +70,16 @@ internal static partial class Banter
         {
             Per.Combat => "c" + _combatId,
             Per.Room => "m" + _roomId,
-            Per.Act => rs == null ? null : $"r{RuntimeHelpers.GetHashCode(rs)}a{rs.CurrentActIndex}",
-            _ => rs == null ? null : $"r{RuntimeHelpers.GetHashCode(rs)}",
+            Per.Act => rs == null ? null : $"r{RunKey(rs)}a{rs.CurrentActIndex}",
+            _ => rs == null ? null : $"r{RunKey(rs)}",
         };
+    }
+
+    /// <summary>The run's seed (0.1.0): the same after Save & Quit and Continue, so per-act and per-run caps survive a reload.</summary>
+    private static string RunKey(RunState rs)
+    {
+        try { if (rs.Rng?.StringSeed is { Length: > 0 } seed) return seed; } catch { }
+        return RuntimeHelpers.GetHashCode(rs).ToString();
     }
 
     private static int Count(string key, Per per)
@@ -350,7 +357,8 @@ internal static partial class Banter
                 if (Count("elite_room", Per.Act) >= 1 && !Capped("route_elite_again", Per.Act)) SayCapped("route_elite_again", Per.Act, overlay: true);
                 else Say("elite_pick", overlay: true);
                 break;
-            case MapPointType.Unknown: SayCapped("route_unknown", Per.Act, overlay: true); break;
+            // 0.1.0: about RouteUnknownChance overall (at talk=normal), at most once per act
+            case MapPointType.Unknown: SayCapped("route_unknown", Per.Act, overlay: true, chanceScale: RouteUnknownChance / 0.45); break;
             case MapPointType.Shop: SayCapped("route_shop", Per.Act, overlay: true); break;
             case MapPointType.RestSite: SayCapped("route_rest", Per.Act, overlay: true); break;
             case MapPointType.Treasure: SayCapped("route_treasure", Per.Act, overlay: true); break;
@@ -447,15 +455,47 @@ internal static partial class Banter
 
     // ---- campfire (campfire-storyboard §9), called from CampfireScene ----
 
+    /// <summary>route_unknown: chance of the line at talk=normal (scaled like every other line by the talk setting).</summary>
+    private const double RouteUnknownChance = 0.35;
+    /// <summary>campfire_drool only from this rest site of the act on; {N} in its text is the rest site's number in the act.</summary>
+    private const int BucketFromRestSite = 4;
+
+    /// <summary>Rest sites visited in the current act, this one included (from the run's map history, so reloads count right).</summary>
+    private static int RestSitesThisAct()
+    {
+        RunState? rs = Run;
+        if (rs == null || rs.CurrentActIndex >= rs.MapPointHistory.Count) return 0;
+        return rs.MapPointHistory[rs.CurrentActIndex].Count(e => e.MapPointType == MapPointType.RestSite);
+    }
+
     internal static void CampfireBuilt(NRestSiteRoom room, bool zzz, bool bucket)
     {
         try
         {
             int roomId = _roomId;
+            if (bucket)
+            {
+                int n = RestSitesThisAct();
+                StretcherSpireMod.Note($"banter campfire_drool: rest site {n} of this act" + (n < BucketFromRestSite ? $", silent before the {BucketFromRestSite}th" : ""));
+                if (n < BucketFromRestSite) bucket = false;
+                else _bucketN = n;
+            }
             if (zzz) room.GetTree().CreateTimer(5.0).Timeout += () => { try { if (roomId == _roomId && GodotObject.IsInstanceValid(room)) Say("campfire_snore"); } catch (Exception e) { StretcherSpireMod.Note("banter campfire_snore failed: " + e.Message); } };
-            if (bucket) room.GetTree().CreateTimer(14.0).Timeout += () => { try { if (roomId == _roomId && GodotObject.IsInstanceValid(room)) Say("campfire_drool"); } catch (Exception e) { StretcherSpireMod.Note("banter campfire_drool failed: " + e.Message); } };
+            if (bucket) room.GetTree().CreateTimer(14.0).Timeout += () => { try { if (roomId == _roomId && GodotObject.IsInstanceValid(room)) { _fillN = CnNumber(_bucketN); try { Say("campfire_drool"); } finally { _fillN = null; } } } catch (Exception e) { StretcherSpireMod.Note("banter campfire_drool failed: " + e.Message); } };
         }
         catch (Exception e) { StretcherSpireMod.Note("banter campfire timers failed: " + e.Message); }
+    }
+
+    private static int _bucketN;
+    /// <summary>Replaces {N} in the next shown line (campfire_drool); null otherwise.</summary>
+    private static string? _fillN;
+
+    private static string CnNumber(int n)
+    {
+        string[] d = { "零", "一", "二", "三", "四", "五", "六", "七", "八", "九" };
+        if (n < 0 || n >= 100) return n.ToString();
+        if (n < 10) return d[n];
+        return (n / 10 == 1 ? "" : d[n / 10]) + "十" + (n % 10 == 0 ? "" : d[n % 10]);
     }
 
     internal static void CampfireOut()
