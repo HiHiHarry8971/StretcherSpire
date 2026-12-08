@@ -10,8 +10,7 @@
 | 名字 | 默认 | 作用 |
 |---|---|---|
 | `teammates` | on | 新开标准局时加队友。off：普通单人局，mod 别的什么都不做 |
-| `teammates_count` | 2 | 新开标准局加几个队友：`2` = 前担和后担；`1` = 只有前担。只影响新开的局，读档还是存档里那么多人 |
-| `teammate_chars` | auto | 新开标准局队友的角色。`auto`：按网络强弱挑（见 [characters.md](characters.md)），尽量不和老大同角色；也可以写角色 ID，逗号隔开，按前担、后担的顺序，例如 `silent, defect`；只写一个就两人都是它。可用：`ironclad`、`silent`、`defect`、`regent`、`necrobinder`、`fool` |
+| `teammate_chars` | auto | 新开标准局队友（固定两个：前担、后担）的角色。`auto`：默认随机，可以在选角色界面点队友头像换（见 [characters.md](characters.md)）；也可以写角色 ID，逗号隔开，按前担、后担的顺序，例如 `silent, defect`；只写一个就两人都是它。可用：`ironclad`、`silent`、`defect`、`regent`、`necrobinder`、`fool` |
 | `combat` | on | 队友在战斗里出手。off：队友从不出牌，老大一个人打 |
 | `combat_net` | on | 战斗用队友各自角色的网络。off：退回最早的简单规则 |
 | `combat_potions` | on | 网络可以在战斗里喝药水。off：只出牌 |
@@ -20,19 +19,18 @@
 | `rest_site` | on | 队友在火堆用网络选休息还是敲牌。off：老大离开时队友的火堆直接关掉 |
 | `smith` | on | 队友在火堆可以敲牌。off：从不选敲牌，休息等其他选项照常 |
 | `treasure` | on | 宝箱：老大先投，队友用网络后投。off：游戏自带的随机投票 |
-| `treasure_slip` | on | 后担偶尔“手滑”也投老大那件遗物。off：从不和老大抢。只有一个队友时不会发生 |
+| `treasure_slip` | on | 后担偶尔“手滑”也投老大那件遗物。off：从不和老大抢 |
 | `events` | on | 事件里队友自己选项（不共享的事件）、选牌。off：跳过 |
 | `shop` | on | 队友在商店用网络买东西、删牌。off：什么都不买 |
 | `tactics` | on | 担架玩法：战斗开始问老大“这仗怎么打”。off：不问，按 0.0.10 的打法 |
 | `tactic` | remembered | 战术：`remembered` 用勾过“以后都这么打”的答案，没有就问；`ask` 忘掉记住的答案，每场都问；也可以直接定死：`first`（老大先请）、`kill`（小弟开路，老大补刀）、`drool`（本老大要流口水） |
 | `talk` | normal | 队友说话多少：`quiet` 30%、`normal` 45%、`chatty` 60%、`off` 不说话 |
 
-开关的值写 `on` / `off`；`teammates_count` 写 `1` / `2`；`teammate_chars` 写 `auto` 或角色 ID；`tactic`、`talk` 写上表里的词。
+开关的值写 `on` / `off`；`teammate_chars` 写 `auto` 或角色 ID；`tactic`、`talk` 写上表里的词。
 
 例子：
 
 ```
-teammates_count = 1
 talk = chatty
 treasure_slip = off
 ```

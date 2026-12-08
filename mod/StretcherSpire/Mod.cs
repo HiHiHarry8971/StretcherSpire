@@ -22,8 +22,8 @@ namespace StretcherSpire;
 [ModInitializer(nameof(Init))]
 public static class StretcherSpireMod
 {
-    /// <summary>Teammates added to a new standard run (switches.txt teammates_count: 1 = 前担 only, 2 = 前担 and 后担).</summary>
-    public static int DummyCount => Switches.TeammateCount;
+    /// <summary>Teammates added to a new standard run: always two, 前担 and 后担.</summary>
+    public const int DummyCount = 2;
 
     private static readonly string LogPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SlayTheSpire2", "StretcherSpire", "spike.log");
@@ -164,9 +164,8 @@ internal static class AddTeammates
         {
             Player boss = players[0];
             UnlockStateLike unlocks = new(SaveManager.Instance.GenerateUnlockStateFromProgress());
-            // Teammates' characters (Ai/TeammatePolicy.cs): forced by teammate_chars in switches.txt, else the characters
-            // whose network is installed, strongest first, 老大's own character last; distinct while there are enough.
-            // Ironclad when nothing else is available; a character without a network plays by the simple rules.
+            // Teammates' characters: forced by teammate_chars in switches.txt, else the character select screen's picks
+            // (TeammatePicker.cs), else random among unlocked characters with a network, not 老大's while possible.
             List<CharacterModel> pool = TeammateCharacters(boss, unlocks.Has);
             var list = new List<Player> { boss };
             for (int i = 0; i < StretcherSpireMod.DummyCount && i < pool.Count; i++)
@@ -184,32 +183,28 @@ internal static class AddTeammates
     /// <summary>The characters of the teammates to add, in seat order (前担 first). Never throws for a missing model.</summary>
     internal static List<CharacterModel> TeammateCharacters(Player boss, Func<CharacterModel, bool> unlocked)
     {
-        CharacterModel? Find(string id) => ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry.Equals(id, StringComparison.OrdinalIgnoreCase));
         int n = StretcherSpireMod.DummyCount;
         var pool = new List<CharacterModel>();
         if (Switches.TeammateChars.Count > 0)
         {
             foreach (string id in Switches.TeammateChars)
-                if (Find(id) is { } c) pool.Add(c);
+                if (TeammatePicker.Find(id) is { } c) pool.Add(c);
                 else StretcherSpireMod.Note($"teammate_chars: no character {id}, ignored");
             // fewer names than teammates: repeat the list (one name = every teammate plays it)
             for (int i = 0; pool.Count > 0 && pool.Count < n; i++) pool.Add(pool[i]);
             if (pool.Count > 0) { StretcherSpireMod.Note("teammate characters: " + string.Join(", ", pool.Take(n).Select(c => c.Id.Entry)) + " (teammate_chars)"); return pool.Take(n).ToList(); }
         }
-        // auto: unlocked characters only (a forced list may name any); how the game treats a locked character's dummy
-        // player is untested
-        var installed = Ai.TeammatePolicy.Installed().Select(s => Find(s.Character)).OfType<CharacterModel>().ToList();
-        var ranked = installed.Where(unlocked).ToList();
-        if (ranked.Count < installed.Count)
-            StretcherSpireMod.Note("teammate characters: not unlocked yet, skipped: " + string.Join(", ", installed.Except(ranked).Select(c => c.Id.Entry)));
-        pool.AddRange(ranked.Where(c => c.Id != boss.Character.Id));
-        pool.AddRange(ranked.Where(c => c.Id == boss.Character.Id));
-        if (pool.Count == 0 && Find("IRONCLAD") is { } iron) pool.Add(iron);     // always unlocked
-        if (pool.Count == 0) pool.AddRange(ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id));
-        for (int i = 0; pool.Count > 0 && pool.Count < n; i++) pool.Add(pool[i]);
-        StretcherSpireMod.Note("teammate characters: " + string.Join(", ", pool.Take(n).Select(c => c.Id.Entry))
-            + $" (by network strength, 老大 plays {boss.Character.Id.Entry})");
-        return pool.Take(n).ToList();
+        List<CharacterModel> candidates = TeammatePicker.Candidates(unlocked);
+        string source = "character select";
+        List<CharacterModel>? picked = TeammatePicker.TakePicks(candidates);
+        if (picked == null)
+        {
+            picked = TeammatePicker.Roll(candidates, boss.Character.Id.Entry, new Random());
+            source = "random";
+        }
+        StretcherSpireMod.Note("teammate characters: " + string.Join(", ", picked.Select(c => c.Id.Entry))
+            + $" ({source}, 老大 plays {boss.Character.Id.Entry})");
+        return picked;
     }
 
     private readonly struct UnlockStateLike

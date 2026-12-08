@@ -14,11 +14,9 @@ internal static class Switches
 {
     /// <summary>Add the teammates to new standard runs at all (off: plain single-player, the mod does nothing else).</summary>
     internal static bool Teammates = true;
-    /// <summary>How many teammates join a new standard run: 2 (前担 and 后担, default) or 1 (前担 only). Saved runs keep theirs.</summary>
-    internal static int TeammateCount = 2;
     /// <summary>
     /// Force the teammates' characters for new runs: <c>teammate_chars = silent, defect</c> (character ids, comma separated,
-    /// in seat order; one name for both). Empty (default, or <c>auto</c>): the strongest installed networks, not 老大's character.
+    /// in seat order; one name for both). Empty (default, or <c>auto</c>): the character select picks, random by default.
     /// </summary>
     internal static List<string> TeammateChars = new();
     /// <summary>Teammates act in combat (off: they never play a card; 老大 fights alone beside them).</summary>
@@ -87,11 +85,6 @@ internal static class Switches
                         Talk = val;
                         continue;
                     }
-                    if (name.Equals("teammates_count", StringComparison.OrdinalIgnoreCase) && val is "1" or "2")
-                    {
-                        TeammateCount = val == "1" ? 1 : 2;
-                        continue;
-                    }
                     if (name.Equals("teammate_chars", StringComparison.OrdinalIgnoreCase))
                     {
                         TeammateChars = val is "" or "auto" ? new() : val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -117,6 +110,6 @@ internal static class Switches
             ("teammates", Teammates), ("combat", Combat), ("combat_net", CombatNet), ("combat_potions", CombatPotions), ("rewards", Rewards),
             ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure), ("events", Events), ("shop", Shop),
             ("tactics", Tactics), ("treasure_slip", Slip),
-        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", teammates_count={TeammateCount}, teammate_chars={(TeammateChars.Count == 0 ? "auto" : string.Join(",", TeammateChars))}, talk={Talk}, tactic={Tactic}" + (File.Exists(path) ? "" : " (no switches.txt)"));
+        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", teammate_chars={(TeammateChars.Count == 0 ? "auto" : string.Join(",", TeammateChars))}, talk={Talk}, tactic={Tactic}" + (File.Exists(path) ? "" : " (no switches.txt)"));
     }
 }
