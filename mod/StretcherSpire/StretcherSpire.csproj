@@ -36,6 +36,10 @@
     <None Include="StretcherSpire.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="banter.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="visuals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Licences: ours + AlphaDefect + ONNX Runtime (THIRD_PARTY_NOTICES.txt), and the packages' own notice files -->
+    <None Include="THIRD_PARTY_NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(NuGetPackageRoot)microsoft.ml.onnxruntime\1.22.0\ThirdPartyNotices.txt" Link="onnxruntime_ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(NuGetPackageRoot)system.numerics.tensors\9.0.0\THIRD-PARTY-NOTICES.TXT" Link="System.Numerics.Tensors_THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets\campfire_*.png" Link="assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

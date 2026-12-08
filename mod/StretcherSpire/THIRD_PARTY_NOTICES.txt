@@ -1,0 +1,153 @@
+Stretcher Spire (担架尖塔) - licences and third-party notices
+================================================================
+
+This folder is a Slay the Spire 2 mod. It is an unofficial fan project, not affiliated with or endorsed by
+Mega Crit. It contains no game files, game assets or decompiled game code; you need your own copy of the game.
+
+Contents of this folder and where they come from:
+
+  StretcherSpire.dll        Stretcher Spire's own code (MIT, below), with AlphaDefect's observation encoder
+                            compiled in (MIT, below).
+  StretcherSpire.json, banter.txt, visuals.txt, assets\campfire_*.png
+                            Stretcher Spire's own files (MIT, below).
+  *.onnx                    Network weights from AlphaDefect (MIT, below), converted to ONNX with fp16 weights.
+  vocab.txt, aliases.txt, no_downside_relics.txt
+                            From AlphaDefect's content catalog. AlphaDefect's own NOTICE says these lists of
+                            entity IDs and attributes are derived from the game's data and are NOT covered by its
+                            MIT license; they belong with the game (Mega Crit) and are shipped only because the
+                            networks need them as input.
+  Microsoft.ML.OnnxRuntime.dll, onnxruntime.dll, onnxruntime_providers_shared.dll
+                            ONNX Runtime 1.22.0 (MIT, below). Its own third-party notices are in
+                            onnxruntime_ThirdPartyNotices.txt.
+  System.Numerics.Tensors.dll
+                            .NET System.Numerics.Tensors 9.0.0 (MIT, below). Its own third-party notices are in
+                            System.Numerics.Tensors_THIRD-PARTY-NOTICES.txt.
+
+Source code: https://github.com/HiHiHarry8971/StretcherSpire
+
+
+----------------------------------------------------------------
+Stretcher Spire
+----------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Stretcher Spire contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+----------------------------------------------------------------
+AlphaDefect-Public
+https://github.com/hmty-CHEN/AlphaDefect-Public
+(commit 51b6ccba61d181740a040be0d76874a8f72ad544)
+----------------------------------------------------------------
+
+Used here: the observation encoder (compiled into StretcherSpire.dll, with small patches) and the network
+weights (*.onnx). The content catalog files listed above are not covered by this license.
+
+MIT License
+
+Copyright (c) 2026 Qiyue Chen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Paper: Chen, Yu, Komiyama, Huang. "AlphaDefect: Expert-Level AI for Slay the Spire 2". arXiv:2611.31076 (2026).
+https://arxiv.org/abs/2611.31076
+
+
+----------------------------------------------------------------
+ONNX Runtime 1.22.0
+https://github.com/microsoft/onnxruntime
+----------------------------------------------------------------
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+----------------------------------------------------------------
+System.Numerics.Tensors 9.0.0
+https://github.com/dotnet/runtime
+----------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+----------------------------------------------------------------
+Slay the Spire 2
+----------------------------------------------------------------
+
+Slay the Spire 2 is a game by Mega Crit. This mod is not made, affiliated with or endorsed by Mega Crit.

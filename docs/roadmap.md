@@ -78,8 +78,8 @@
 - [~] 设置：队友数量（0.0.12，`switches.txt` 里 `teammates_count = 1|2`；所有开关见 [settings.md](settings.md)）
 - [x] 确认每日挑战、排行榜、竞技模式里不生效（0.0.12：查了所有开局路径，每日、自定义、Dread、Blitz、真人联机都不加队友，日志写明原因）
 - [x] 模型瘦身：权重存成 fp16，73 MB → 39 MB，标准答案和 100 局胜率都和原来一样（0.0.12，见 [model-size.md](model-size.md)）
-- [ ] 安装说明
-- [ ] 发布的 DLL 里编进了 AlphaDefect 的编码器（MIT），要附上它的许可声明
+- [x] 安装说明（[install.md](install.md)；发布步骤见 [release.md](release.md)）
+- [x] 发布的 DLL 里编进了 AlphaDefect 的编码器（MIT），要附上它的许可声明（mod 包里带 `THIRD_PARTY_NOTICES.txt`，另附 ONNX Runtime、System.Numerics.Tensors 自己的声明）
 - [ ] 上创意工坊
 
 ## 6. 画面（最后再定）

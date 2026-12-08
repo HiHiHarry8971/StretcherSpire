@@ -27,7 +27,8 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
 New-Item -ItemType Directory -Force $target | Out-Null
 # Our DLL and manifest, plus ONNX Runtime (managed + native, MIT) for running the teammates' networks.
-$files = "StretcherSpire.dll", "StretcherSpire.json", "banter.txt", "visuals.txt", "Microsoft.ML.OnnxRuntime.dll", "onnxruntime.dll", "onnxruntime_providers_shared.dll", "System.Numerics.Tensors.dll"
+$files = "StretcherSpire.dll", "StretcherSpire.json", "banter.txt", "visuals.txt", "Microsoft.ML.OnnxRuntime.dll", "onnxruntime.dll", "onnxruntime_providers_shared.dll", "System.Numerics.Tensors.dll",
+    "THIRD_PARTY_NOTICES.txt", "onnxruntime_ThirdPartyNotices.txt", "System.Numerics.Tensors_THIRD-PARTY-NOTICES.txt"
 foreach ($f in $files) {
     $p = Join-Path $out $f
     if (Test-Path $p) { Copy-Item $p $target -Force } elseif ($f -notlike "onnxruntime_providers*") { throw "missing build output: $f" }
