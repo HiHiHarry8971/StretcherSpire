@@ -301,7 +301,7 @@ internal static class LivingPlayerEndsTurn
 }
 
 /// <summary>
-/// Teammates' combat turn: Ironclad teammates by the network (Ai/TeammatePolicy.cs), others by dumb rules. At the start of each player turn every living
+/// Teammates' combat turn: teammates whose character has a network play by it (Ai/TeammatePolicy.cs), others by dumb rules. At the start of each player turn every living
 /// teammate plays cards from its hand, one at a time, through the same action queue the UI uses (担架玩法, Tactics.cs:
 /// 老大先请 moves this to 老大's End Turn, 本老大要流口水 adds 老大's own turn by the network). Teammates never
 /// press End Turn while 老大 stands, because in fake multiplayer one player's End Turn ends everyone's turn. If 老大 is
@@ -501,7 +501,7 @@ internal static class DeadBossTurnPass
     {
         int played = 0;
         bool finished = false;
-        // Ironclad: AlphaDefect's network (Ai/TeammatePolicy.cs); teammates of other characters, or after a network failure: rules.
+        // AlphaDefect's network for the teammate's character (Ai/TeammatePolicy.cs); characters without one, or after a network failure: rules.
         bool net = Switches.CombatNet && TeammatePolicy.Handles(mate);
         if (boss && !net) return false;
         Func<CombatChoice, bool>? avoid = avoidKills ? c => c.Card != null && KillLeave.StealsKill(cs, c.Card, c.Target) : null;

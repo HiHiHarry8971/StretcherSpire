@@ -164,15 +164,10 @@ internal static class AddTeammates
         {
             Player boss = players[0];
             UnlockStateLike unlocks = new(SaveManager.Instance.GenerateUnlockStateFromProgress());
-            // Teammates are Ironclads: the Ironclad is the only character with an AlphaDefect network so far
-            // (Ai/TeammatePolicy.cs), whatever 老大 plays. If the game has no Ironclad model, fall back to other characters
-            // (unlocked ones first, not 老大's), which then play by the simple rules.
-            CharacterModel? ironclad = ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry == "IRONCLAD");
-            List<CharacterModel> pool = ironclad != null
-                ? Enumerable.Repeat(ironclad, StretcherSpireMod.DummyCount).ToList()
-                : ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id && unlocks.Has(c)).ToList();
-            if (pool.Count < StretcherSpireMod.DummyCount)
-                pool = ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id).ToList();
+            // Teammates' characters (Ai/TeammatePolicy.cs): forced by teammate_chars in switches.txt, else the characters
+            // whose network is installed, strongest first, 老大's own character last; distinct while there are enough.
+            // Ironclad when nothing else is available; a character without a network plays by the simple rules.
+            List<CharacterModel> pool = TeammateCharacters(boss);
             var list = new List<Player> { boss };
             for (int i = 0; i < StretcherSpireMod.DummyCount && i < pool.Count; i++)
                 list.Add(Player.CreateForNewRun(pool[i], unlocks.State, boss.NetId + 1 + (ulong)i));
@@ -184,6 +179,32 @@ internal static class AddTeammates
         {
             StretcherSpireMod.Note("adding teammates failed, run continues single-player: " + e);
         }
+    }
+
+    /// <summary>The characters of the teammates to add, in seat order (前担 first). Never throws for a missing model.</summary>
+    internal static List<CharacterModel> TeammateCharacters(Player boss)
+    {
+        CharacterModel? Find(string id) => ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry.Equals(id, StringComparison.OrdinalIgnoreCase));
+        int n = StretcherSpireMod.DummyCount;
+        var pool = new List<CharacterModel>();
+        if (Switches.TeammateChars.Count > 0)
+        {
+            foreach (string id in Switches.TeammateChars)
+                if (Find(id) is { } c) pool.Add(c);
+                else StretcherSpireMod.Note($"teammate_chars: no character {id}, ignored");
+            // fewer names than teammates: repeat the list (one name = every teammate plays it)
+            for (int i = 0; pool.Count > 0 && pool.Count < n; i++) pool.Add(pool[i]);
+            if (pool.Count > 0) { StretcherSpireMod.Note("teammate characters: " + string.Join(", ", pool.Take(n).Select(c => c.Id.Entry)) + " (teammate_chars)"); return pool.Take(n).ToList(); }
+        }
+        var ranked = Ai.TeammatePolicy.Installed().Select(s => Find(s.Character)).OfType<CharacterModel>().ToList();
+        pool.AddRange(ranked.Where(c => c.Id != boss.Character.Id));
+        pool.AddRange(ranked.Where(c => c.Id == boss.Character.Id));
+        if (pool.Count == 0 && Find("IRONCLAD") is { } iron) pool.Add(iron);
+        if (pool.Count == 0) pool.AddRange(ModelDb.AllCharacters.Where(c => c.Id != boss.Character.Id));
+        for (int i = 0; pool.Count > 0 && pool.Count < n; i++) pool.Add(pool[i]);
+        StretcherSpireMod.Note("teammate characters: " + string.Join(", ", pool.Take(n).Select(c => c.Id.Entry))
+            + $" (by network strength, 老大 plays {boss.Character.Id.Entry})");
+        return pool.Take(n).ToList();
     }
 
     private readonly struct UnlockStateLike

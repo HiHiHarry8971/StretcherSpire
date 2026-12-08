@@ -16,9 +16,14 @@ internal static class Switches
     internal static bool Teammates = true;
     /// <summary>How many teammates join a new standard run: 2 (前担 and 后担, default) or 1 (前担 only). Saved runs keep theirs.</summary>
     internal static int TeammateCount = 2;
+    /// <summary>
+    /// Force the teammates' characters for new runs: <c>teammate_chars = silent, defect</c> (character ids, comma separated,
+    /// in seat order; one name for both). Empty (default, or <c>auto</c>): the strongest installed networks, not 老大's character.
+    /// </summary>
+    internal static List<string> TeammateChars = new();
     /// <summary>Teammates act in combat (off: they never play a card; 老大 fights alone beside them).</summary>
     internal static bool Combat = true;
-    /// <summary>Combat by the Ironclad network (off: the old simple rules).</summary>
+    /// <summary>Combat by the teammates' character networks (off: the old simple rules).</summary>
     internal static bool CombatNet = true;
     /// <summary>The network may drink potions in combat (off: cards only).</summary>
     internal static bool CombatPotions = true;
@@ -87,6 +92,12 @@ internal static class Switches
                         TeammateCount = val == "1" ? 1 : 2;
                         continue;
                     }
+                    if (name.Equals("teammate_chars", StringComparison.OrdinalIgnoreCase))
+                    {
+                        TeammateChars = val is "" or "auto" ? new() : val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .Select(x => x.ToUpperInvariant()).ToList();
+                        continue;
+                    }
                     if (name.Equals("tactic", StringComparison.OrdinalIgnoreCase) && val is "remembered" or "ask" or "first" or "kill" or "drool")
                     {
                         Tactic = val;
@@ -106,6 +117,6 @@ internal static class Switches
             ("teammates", Teammates), ("combat", Combat), ("combat_net", CombatNet), ("combat_potions", CombatPotions), ("rewards", Rewards),
             ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure), ("events", Events), ("shop", Shop),
             ("tactics", Tactics), ("treasure_slip", Slip),
-        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", teammates_count={TeammateCount}, talk={Talk}, tactic={Tactic}" + (File.Exists(path) ? "" : " (no switches.txt)"));
+        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", teammates_count={TeammateCount}, teammate_chars={(TeammateChars.Count == 0 ? "auto" : string.Join(",", TeammateChars))}, talk={Talk}, tactic={Tactic}" + (File.Exists(path) ? "" : " (no switches.txt)"));
     }
 }

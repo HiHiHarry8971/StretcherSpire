@@ -11,8 +11,9 @@
 |---|---|---|
 | `teammates` | on | 新开标准局时加队友。off：普通单人局，mod 别的什么都不做 |
 | `teammates_count` | 2 | 新开标准局加几个队友：`2` = 前担和后担；`1` = 只有前担。只影响新开的局，读档还是存档里那么多人 |
+| `teammate_chars` | auto | 新开标准局队友的角色。`auto`：按网络强弱挑（见 [characters.md](characters.md)），尽量不和老大同角色；也可以写角色 ID，逗号隔开，按前担、后担的顺序，例如 `silent, defect`；只写一个就两人都是它。可用：`ironclad`、`silent`、`defect`、`regent`、`necrobinder`、`fool` |
 | `combat` | on | 队友在战斗里出手。off：队友从不出牌，老大一个人打 |
-| `combat_net` | on | 战斗用铁甲战士网络。off：退回最早的简单规则 |
+| `combat_net` | on | 战斗用队友各自角色的网络。off：退回最早的简单规则 |
 | `combat_potions` | on | 网络可以在战斗里喝药水。off：只出牌 |
 | `rewards` | on | 队友自己处理战斗奖励（金币、卡牌奖励、关掉奖励界面）。off：队友的奖励一直开着（0.0.6 的样子） |
 | `other_rewards` | on | 队友用整套奖励界面：药水、遗物、先领哪个。off：只领金币和卡牌奖励（0.0.7） |
@@ -26,7 +27,7 @@
 | `tactic` | remembered | 战术：`remembered` 用勾过“以后都这么打”的答案，没有就问；`ask` 忘掉记住的答案，每场都问；也可以直接定死：`first`（老大先请）、`kill`（小弟开路，老大补刀）、`drool`（本老大要流口水） |
 | `talk` | normal | 队友说话多少：`quiet` 30%、`normal` 45%、`chatty` 60%、`off` 不说话 |
 
-开关的值写 `on` / `off`；`teammates_count` 写 `1` / `2`；`tactic`、`talk` 写上表里的词。
+开关的值写 `on` / `off`；`teammates_count` 写 `1` / `2`；`teammate_chars` 写 `auto` 或角色 ID；`tactic`、`talk` 写上表里的词。
 
 例子：
 

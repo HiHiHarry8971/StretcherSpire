@@ -1,7 +1,9 @@
 # Build the Stretcher Spire mod and copy it into <game>\mods\StretcherSpire\.
 # Remove it again with -Uninstall. Only the mod's own files are copied; no game files are touched.
-# Ships the network with fp16 weights (out\onnx\ironclad.fp16w.onnx, about 39 MB, docs/model-size.md);
-# -Fp32Model ships the full fp32 export instead (about 73 MB). Either is installed as ironclad.onnx.
+# Ships every character network that passed the checks (docs/characters.md) with fp16 weights
+# (out\onnx\<character>.fp16w.onnx, about 39 MB each, docs/model-size.md), installed as <character>.onnx;
+# -Fp32Model ships the full fp32 exports instead (about 73 MB each). A network not exported yet is skipped with a
+# warning (teammates of that character then play by the simple rules); the Ironclad one is required.
 param(
     [Parameter(Mandatory = $true)][string]$GameDir,
     [switch]$Uninstall,
@@ -30,15 +32,29 @@ foreach ($f in $files) {
     $p = Join-Path $out $f
     if (Test-Path $p) { Copy-Item $p $target -Force } elseif ($f -notlike "onnxruntime_providers*") { throw "missing build output: $f" }
 }
-# The Ironclad network (made by dev\export_onnx.py) and AlphaDefect's vocabulary, which the teammates' encoder needs.
+# The character networks (made by dev\export_onnx.py; the same list as Ai\TeammatePolicy.cs Nets) and AlphaDefect's
+# vocabulary, which the teammates' encoder needs.
 $catalog = Join-Path $root "upstream\AlphaDefect-Public\game-v0.114.0\engine\catalog"
-$model = Join-Path $root ("out\onnx\" + $(if ($Fp32Model) { "ironclad.onnx" } else { "ironclad.fp16w.onnx" }))
-if (-not (Test-Path $model)) { throw "missing $model (.venv\Scripts\python.exe dev\export_onnx.py, then dev\compress_onnx.py for the fp16 one)" }
-Copy-Item $model (Join-Path $target "ironclad.onnx") -Force
+$nets = "ironclad", "defect", "regent", "silent", "necrobinder", "fool"
+$shipped = @()
+$bytes = 0
+foreach ($n in $nets) {
+    $model = Join-Path $root ("out\onnx\" + $(if ($Fp32Model) { "$n.onnx" } else { "$n.fp16w.onnx" }))
+    if (-not (Test-Path $model)) {
+        if ($n -eq "ironclad") { throw "missing $model (.venv\Scripts\python.exe dev\export_onnx.py, then dev\compress_onnx.py for the fp16 one)" }
+        Write-Warning "missing $model, $n teammates will use the simple rules"
+        Remove-Item (Join-Path $target "$n.onnx") -Force -ErrorAction SilentlyContinue
+        continue
+    }
+    Copy-Item $model (Join-Path $target "$n.onnx") -Force
+    $shipped += $n
+    $bytes += (Get-Item $model).Length
+}
 $data = @((Join-Path $catalog "vocab.txt"), (Join-Path $catalog "aliases.txt"), (Join-Path $catalog "no_downside_relics.txt"))
 foreach ($p in $data) {
     if (-not (Test-Path $p)) { throw "missing $p (vocabulary: scripts\setup_windows.ps1)" }
     Copy-Item $p $target -Force
 }
-"Installed to $target (model: $(Split-Path -Leaf $model), $([math]::Round((Get-Item $model).Length / 1MB)) MB)"
+$total = (Get-ChildItem $target -File | Measure-Object Length -Sum).Sum
+"Installed to $target (networks: $($shipped -join ', '), $([math]::Round($bytes / 1MB)) MB; whole mod folder $([math]::Round($total / 1MB)) MB)"
 "Log: $env:APPDATA\SlayTheSpire2\StretcherSpire\spike.log"

@@ -24,7 +24,7 @@ internal enum Tactic
     Kill,
     /// <summary>老大先请: teammates wait; 老大's End Turn lets them play first, then ends the turn.</summary>
     First,
-    /// <summary>本老大要流口水: teammates act, then the network plays 老大's turn too (Ironclad 老大 only, else <see cref="First"/>).</summary>
+    /// <summary>本老大要流口水: teammates act, then the network plays 老大's turn too (only when 老大's character has a network, else <see cref="First"/>).</summary>
     Drool,
 }
 
@@ -83,7 +83,7 @@ internal static class Tactics
                 }
             }
             if (_picked == Tactic.Drool && !BossNetwork(cs))
-                StretcherSpireMod.Note($"tactic: 流口水 needs the Ironclad network for 老大 ({cs.Players.FirstOrDefault(LocalContext.IsMe)?.Character.Id.Entry}): 老大先请 instead");
+                StretcherSpireMod.Note($"tactic: 流口水 needs a network for 老大's character ({cs.Players.FirstOrDefault(LocalContext.IsMe)?.Character.Id.Entry}): 老大先请 instead");
         }
         catch (Exception e)
         {
