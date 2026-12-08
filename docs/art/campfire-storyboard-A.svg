@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#06050a"/><stop offset="0.45" stop-color="#14121e"/>
+  <stop offset="0.65" stop-color="#2b1d1d"/><stop offset="1" stop-color="#2b1d1d"/></linearGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#3b2619"/><stop offset="1" stop-color="#0f0a09"/></linearGradient>
+<radialGradient id="glow" cx="960" cy="880" r="900" gradientUnits="userSpaceOnUse">
+  <stop offset="0" stop-color="#ffb347" stop-opacity="0.75"/>
+  <stop offset="0.35" stop-color="#ff7a2a" stop-opacity="0.30"/>
+  <stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vign" cx="960" cy="760" r="1250" gradientUnits="userSpaceOnUse">
+  <stop offset="0.45" stop-color="#000" stop-opacity="0"/>
+  <stop offset="1" stop-color="#000" stop-opacity="0.85"/></radialGradient>
+<linearGradient id="shadowUp" x1="0" y1="1" x2="0" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.65"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+<linearGradient id="quilt" x1="0" y1="1" x2="0" y2="0">
+  <stop offset="0" stop-color="#d9733a"/><stop offset="0.5" stop-color="#8a3b2c"/><stop offset="1" stop-color="#4a2026"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="1" x2="0" y2="0">
+  <stop offset="0" stop-color="#e0904a"/><stop offset="0.6" stop-color="#6b3f22"/><stop offset="1" stop-color="#3a2415"/></linearGradient>
+<filter id="blur4"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="blur12"><feGaussianBlur stdDeviation="12"/></filter>
+</defs><rect width="1920" height="1080" fill="url(#sky)"/>
+<ellipse cx="300" cy="700" rx="520" ry="468.0" fill="none" stroke="#3a2e3a" stroke-width="40" opacity="0.1"/>
+<ellipse cx="960" cy="700" rx="700" ry="630.0" fill="none" stroke="#3a2e3a" stroke-width="40" opacity="0.08"/>
+<ellipse cx="1650" cy="700" rx="560" ry="504.0" fill="none" stroke="#3a2e3a" stroke-width="40" opacity="0.1"/>
+<path d="M0,0 L1920,0 L1920,230 L1920,191 L1880,228 L1840,200 L1800,202 L1760,159 L1720,327 L1680,162 L1640,283 L1600,224 L1560,204 L1520,214 L1480,244 L1440,154 L1400,212 L1360,205 L1320,297 L1280,158 L1240,251 L1200,161 L1160,298 L1120,157 L1080,221 L1040,178 L1000,205 L960,223 L920,291 L880,156 L840,246 L800,155 L760,224 L720,187 L680,297 L640,168 L600,328 L560,165 L520,268 L480,221 L440,236 L400,163 L360,238 L320,197 L280,214 L240,220 L200,206 L160,222 L120,205 L80,229 L40,242 L0,213 L-40,326 L0,200 Z" fill="#050409"/>
+<rect x="0" y="700" width="1920" height="380" fill="url(#ground)"/>
+<path d="M0,700 Q960,682 1920,700" stroke="#5a3a26" stroke-width="3" fill="none" opacity=".6"/>
+<path d="M300.0,820 L70.0,60 L590.0,60 L560.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
+<path d="M1230.0,820 L1220.0,60 L1780.0,60 L1530.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
+<path d="M750.0,820 L610.0,60 L1310.0,60 L1170.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
+<rect x="690" y="750" width="110" height="80" fill="url(#wood)" stroke="#24160d" stroke-width="3"/>
+<path d="M690,750 L800,830 M800,750 L690,830" stroke="#24160d" stroke-width="3"/>
+<rect x="1120" y="750" width="110" height="80" fill="url(#wood)" stroke="#24160d" stroke-width="3"/>
+<path d="M1120,750 L1230,830 M1230,750 L1120,830" stroke="#24160d" stroke-width="3"/>
+<line x1="700" y1="729" x2="1220" y2="729" stroke="#4a2c18" stroke-width="12" stroke-linecap="round"/>
+<path d="M720,735 Q960,769 1200,735 L1200,745 Q960,781 720,745 Z" fill="#b89a6a"/>
+<path d="M720,745 Q960,781 1200,745" stroke="#ffcf8a" stroke-width="4" fill="none" opacity=".8"/>
+<line x1="680" y1="747" x2="1240" y2="747" stroke="url(#wood)" stroke-width="20" stroke-linecap="round"/>
+<line x1="680" y1="755" x2="1240" y2="755" stroke="#ffb066" stroke-width="3" opacity=".7"/>
+<ellipse cx="772" cy="717" rx="62" ry="24" fill="#d8cdb4"/>
+<path d="M800,737 C820,665 900,643 980,655 C1060,665 1100,635 1160,665 C1200,685 1215,715 1215,737 Z" fill="url(#quilt)"/>
+<rect x="880" y="673" width="46" height="34" fill="#6f7d4a" opacity=".85" stroke="#f2d9a0" stroke-dasharray="5 4" stroke-width="2"/>
+<rect x="1010" y="677" width="52" height="30" fill="#3f5a78" opacity=".85" stroke="#f2d9a0" stroke-dasharray="5 4" stroke-width="2"/>
+<rect x="1120" y="675" width="40" height="30" fill="#a8803a" opacity=".85" stroke="#f2d9a0" stroke-dasharray="5 4" stroke-width="2"/>
+<path d="M800,737 C870,725 1150,725 1215,737" stroke="#ffb066" stroke-width="5" fill="none" opacity=".7"/>
+<ellipse cx="1228" cy="705" rx="16" ry="24" fill="#c99a78"/><ellipse cx="1214" cy="689" rx="14" ry="20" fill="#b88a6a"/>
+<circle cx="770" cy="687" r="38" fill="#d9a27e"/>
+<path d="M745,723 Q770,739 798,719" stroke="#ffcf9a" stroke-width="5" fill="none"/>
+<path d="M752,677 q8,-6 16,0 M776,673 q8,-6 16,0" stroke="#3a2418" stroke-width="4" fill="none"/>
+<ellipse cx="784" cy="705" rx="12" ry="9" fill="#3a1a14"/>
+<path d="M786,713 Q790,755 786,795 T790,827" stroke="#9fe3ff" stroke-width="4" fill="none" opacity=".9"/>
+<ellipse cx="790" cy="835" rx="8" ry="11" fill="#9fe3ff"/>
+<path d="M660,835 L740,835 L732,899 L668,899 Z" fill="#5a4a3a" stroke="#ffb066" stroke-width="3"/><ellipse cx="700" cy="835" rx="40" ry="10" fill="#9fe3ff" opacity=".85"/><text x="700" y="879" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" font-weight="700" fill="#f2d9a0">口水</text>
+<g transform="translate(960,940) scale(0.72)">
+<ellipse cx="0" cy="40" rx="190" ry="34" fill="#000" opacity=".35"/>
+<rect x="-150" y="-10" width="300" height="34" rx="16" fill="#4a2a18" transform="rotate(-12)"/>
+<rect x="-150" y="-10" width="300" height="34" rx="16" fill="#5a321c" transform="rotate(14)"/>
+<ellipse cx="-170" cy="30" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-110" cy="46" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-40" cy="52" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="40" cy="52" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="110" cy="46" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="170" cy="30" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<path d="M-120,10 C-140,-90 -60,-120 -50,-200 C-20,-150 10,-220 0,-290 C60,-210 50,-150 80,-180 C110,-120 150,-60 120,10 Z" fill="#ff6a1f"/>
+<path d="M-80,10 C-90,-70 -30,-90 -20,-160 C10,-120 30,-170 30,-210 C70,-150 60,-100 90,-110 C100,-60 100,-20 80,10 Z" fill="#ffb02e"/>
+<path d="M-40,10 C-50,-40 -10,-60 0,-110 C20,-70 40,-80 45,-50 C55,-20 45,0 40,10 Z" fill="#fff0a8"/>
+</g>
+<circle cx="921" cy="823" r="3" fill="#ffd27a" opacity="0.60"/>
+<circle cx="1109" cy="762" r="2" fill="#ffd27a" opacity="0.73"/>
+<circle cx="1040" cy="652" r="3" fill="#ffd27a" opacity="0.51"/>
+<circle cx="1040" cy="796" r="4" fill="#ffd27a" opacity="0.62"/>
+<circle cx="877" cy="638" r="3" fill="#ffd27a" opacity="0.88"/>
+<circle cx="1067" cy="719" r="2" fill="#ffd27a" opacity="0.77"/>
+<circle cx="832" cy="601" r="2" fill="#ffd27a" opacity="0.57"/>
+<circle cx="815" cy="657" r="4" fill="#ffd27a" opacity="0.73"/>
+<circle cx="998" cy="738" r="4" fill="#ffd27a" opacity="0.80"/>
+<circle cx="1095" cy="747" r="3" fill="#ffd27a" opacity="0.88"/>
+<circle cx="849" cy="538" r="3" fill="#ffd27a" opacity="0.67"/>
+<circle cx="932" cy="743" r="3" fill="#ffd27a" opacity="0.63"/>
+<circle cx="997" cy="813" r="3" fill="#ffd27a" opacity="0.69"/>
+<circle cx="1008" cy="819" r="3" fill="#ffd27a" opacity="0.90"/>
+<circle cx="814" cy="663" r="3" fill="#ffd27a" opacity="0.78"/>
+<circle cx="967" cy="797" r="2" fill="#ffd27a" opacity="0.79"/>
+<circle cx="908" cy="844" r="3" fill="#ffd27a" opacity="0.56"/>
+<circle cx="832" cy="766" r="4" fill="#ffd27a" opacity="0.45"/>
+<circle cx="834" cy="730" r="3" fill="#ffd27a" opacity="0.41"/>
+<circle cx="1018" cy="732" r="2" fill="#ffd27a" opacity="0.42"/>
+<circle cx="1114" cy="543" r="4" fill="#ffd27a" opacity="0.80"/>
+<circle cx="969" cy="802" r="3" fill="#ffd27a" opacity="0.68"/>
+<circle cx="818" cy="678" r="2" fill="#ffd27a" opacity="0.44"/>
+<circle cx="1107" cy="794" r="2" fill="#ffd27a" opacity="0.92"/>
+<circle cx="1008" cy="669" r="3" fill="#ffd27a" opacity="0.49"/>
+<circle cx="821" cy="693" r="3" fill="#ffd27a" opacity="0.60"/>
+<rect width="1920" height="1080" fill="url(#glow)" style="mix-blend-mode:screen"/>
+<line x1="160" y1="1060" x2="160" y2="620" stroke="#3a2415" stroke-width="16"/>
+<rect x="95" y="560" width="130" height="250" rx="8" fill="#7a2a22" stroke="#e8a060" stroke-width="5"/>
+<text x="160" y="660" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="72" font-weight="900" fill="#f6e2b0">肃</text>
+<text x="160" y="760" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="72" font-weight="900" fill="#f6e2b0">静</text>
+<g transform="translate(6,5) translate(440,1110) scale(0.95,0.95)"><path d="M-120,0 L-80,-230 L-135,-290 Q-150,-430 -70,-470 L70,-470 Q150,-430 135,-290 L80,-230 L120,0 L35,0 L12,-190 L-12,-190 L-35,0 Z M0,-470 m-50,-30 a52,52 0 1,0 100,0 a52,52 0 1,0 -100,0 Z M-10,-580 q10,-30 22,0 z" fill="#ff9a3c" filter="url(#blur2)"/></g><g transform="translate(440,1110) scale(0.95,0.95)"><path d="M-120,0 L-80,-230 L-135,-290 Q-150,-430 -70,-470 L70,-470 Q150,-430 135,-290 L80,-230 L120,0 L35,0 L12,-190 L-12,-190 L-35,0 Z M0,-470 m-50,-30 a52,52 0 1,0 100,0 a52,52 0 1,0 -100,0 Z M-10,-580 q10,-30 22,0 z" fill="#15111b"/><g transform="translate(170,-455)"><line x1="0" y1="0" x2="150" y2="-80" stroke="#b07a40" stroke-width="16" stroke-linecap="round"/><g transform="translate(190,-100) rotate(-25)"><ellipse rx="70" ry="46" fill="#8fae4a"/><path d="M-60,0 L60,0 M-42,-30 L42,30 M-42,30 L42,-30 M0,-44 L0,44" stroke="#5f7a2c" stroke-width="5"/></g></g><path d="M90,-420 L170,-455" stroke="#15111b" stroke-width="44" stroke-linecap="round"/><circle cx="18" cy="-500" r="7" fill="#ffd25a"/><circle cx="-18" cy="-500" r="7" fill="#ffd25a"/></g>
+<line x1="1545" y1="1080" x2="1500" y2="580" stroke="#4a2c18" stroke-width="18" stroke-linecap="round"/>
+<g transform="translate(-6,5) translate(1380,1060) scale(-1.15,1.15)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#ff9a3c" filter="url(#blur2)"/></g><g transform="translate(1380,1060) scale(-1.15,1.15)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#15111b"/><path d="M-30,-250 L90,-240" stroke="#2a2230" stroke-width="30" stroke-linecap="round"/><circle cx="58" cy="-375" r="7" fill="#ffd25a"/><path d="M14,-375 h16" stroke="#ffd25a" stroke-width="3"/></g>
+<text x="735" y="655" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="34" fill="#f3ead0" opacity="0.95" transform="rotate(-10 735 655)">Z</text>
+<text x="695" y="607" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="46" fill="#f3ead0" opacity="0.8" transform="rotate(-10 695 607)">Z</text>
+<text x="643" y="549" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="60" fill="#f3ead0" opacity="0.6" transform="rotate(-10 643 549)">Z</text>
+<g><path d="M364,558 L420,600 L396,558 Z" fill="#f6efdc" stroke="#2a1d16" stroke-width="3"/><rect x="30" y="498" width="380" height="62" rx="22" fill="#f6efdc" stroke="#2a1d16" stroke-width="3"/><rect x="366" y="554" width="28" height="6" fill="#f6efdc"/><text x="220.0" y="539.08" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="28" fill="#2a1d16">老大睡吧，小的们守夜。</text></g>
+<path d="M0,1080 L0,960 Q80,900 170,950 Q240,910 300,990 L340,1080 Z" fill="#07060a" filter="url(#blur4)"/><path d="M1920,1080 L1920,930 Q1840,880 1760,940 Q1700,920 1650,1000 L1620,1080 Z" fill="#07060a" filter="url(#blur4)"/><path d="M150,1080 L210,1010 L260,1080 Z" fill="#0a080d"/>
+<rect width="1920" height="1080" fill="url(#vign)"/><rect x="4" y="4" width="1912" height="186" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="14 10"/>
+<text x="24" y="180" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">顶栏 + 遗物栏（游戏 UI）</text>
+<rect x="760" y="198" width="400" height="58" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="14 10"/>
+<text x="960" y="236" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">标题</text>
+<rect x="325" y="282" width="1275" height="196" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="14 10"/>
+<text x="962" y="390" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">四张选项卡（休息 / 锻造 / …）</text>
+<rect x="4" y="198" width="246" height="178" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="14 10"/>
+<text x="18" y="295" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">队友面板</text>
+<rect x="1580" y="840" width="336" height="236" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="14 10"/>
+<text x="1748" y="955" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">继续按钮</text>
+<text x="1748" y="985" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">（位置未确认，预留）</text>
+<line x1="0" y1="492" x2="1920" y2="492" stroke="#7fe0ff" stroke-width="2" stroke-dasharray="6 8" opacity=".8"/>
+<text x="1900" y="516" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff">人物安全线 y ≥ 492（45%）</text>
+<text x="1900" y="692" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff" opacity=".8">地平线 ≈ 65%（镜头很低）</text><rect x="560" y="120" width="800" height="62" rx="10" fill="#000" fill-opacity=".7"/><text x="960" y="162" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="30" font-weight="700" fill="#ffe08a">粗略布局预览 · 非最终美术 ｜ A 担架 · 前担扇风举「肃静」 · 后担睁一只眼</text></svg>
