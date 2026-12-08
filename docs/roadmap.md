@@ -57,7 +57,7 @@
 
 ## 3. 担架玩法
 
-- [~] 战斗开始问老大“这仗怎么打”（三个选项，可勾选以后都这么打）（0.0.11，没进游戏测，测法见 [test-tactics.md](test-tactics.md)）
+- [x] 战斗开始问老大“这仗怎么打”（三个选项，可勾选以后都这么打）（0.0.11，实测正常，测法见 [test-tactics.md](test-tactics.md)）
 - [~] 出牌顺序配合、给老大留斩杀（0.0.11：“老大先请”时老大点结束回合后小弟再出；“小弟开路”时尽量不抢老大能打死的怪）
 - [~] “本老大要流口水”：老大的角色也交给 AI（0.0.11，只在老大选铁甲战士时，其他角色按“老大先请”）
 
@@ -81,8 +81,8 @@
 ## 6. 画面（最后再定）
 
 - [~] 战斗站位改成担架队形（0.0.11，用代码画，位置在 mod 目录 `visuals.txt` 里调，测法见 [test-visuals.md](test-visuals.md)）
-- [~] 火堆换成担架队的新场景：按仰拍分镜的 C 版，两个小弟原版坐姿在前，老大盖被子躺在火堆后的担架上（0.0.15，没进游戏测，分镜见 [campfire-storyboard.md](campfire-storyboard.md)，测法见 [test-campfire.md](test-campfire.md)）
-- [~] 小弟倒下躺担架（0.0.11，同上；规则见 [fallen-teammate.md](fallen-teammate.md)）
+- [x] 火堆换成担架队的新场景：按仰拍分镜的 C 版，两个小弟原版坐姿在前，老大盖被子躺在火堆后的担架上（0.0.15，实测过关，分镜见 [campfire-storyboard.md](campfire-storyboard.md)，测法见 [test-campfire.md](test-campfire.md)）
+- [x] 小弟倒下躺担架（0.0.11，实测正常；规则见 [fallen-teammate.md](fallen-teammate.md)）
 
 - [ ] 人物动作：现在抬担架、躺担架都是直接搬用原来的战斗动作，看着有点怪；以后小改动作（姿势、朝向、握杆）
 - 不做轿子：用户 2026-12-08 定了，继续用担架
