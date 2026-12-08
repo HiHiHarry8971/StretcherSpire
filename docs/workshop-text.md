@@ -2,7 +2,7 @@
 
 > **草稿，待老大批。** 下面每一段都要老大点头才能贴出去。批之前不要动 Steam 页面。
 > Steam 描述用 BBCode，不认 Markdown；下面代码块里的就是可以直接贴进 Steam 网页“描述”框的样子。
-> 预览图：`docs/art/workshop-preview.png`（1024×1024，约 370 KB，只用了 mod 自己的火堆图；脚本 `docs/art/workshop-preview.py`）。图上那句“两个 AI 小弟，抬着你爬塔”也要批。
+> 预览图：`docs/art/workshop-preview.png`（1024×1024，约 370 KB，只用了 mod 自己的火堆图；脚本 `docs/art/workshop-preview.py`）。图上那句“两个 AI 小弟，抬着你爬塔”老大 2026-12-08 批了。
 
 ## 标题
 
@@ -32,6 +32,10 @@
 [*]日志：%APPDATA%\SlayTheSpire2\StretcherSpire\spike.log，出问题请附上它。
 [/list]
 
+[h2]致敬 AlphaDefect[/h2]
+没有 AlphaDefect，就没有这副担架。小弟们会打牌，全靠 AlphaDefect 的作者公开了代码和训练好的网络。喜欢的话，请去给他们点个星：
+https://github.com/hmty-CHEN/AlphaDefect-Public
+
 [h2]声明[/h2]
 这是独立的非官方粉丝作品，与 Mega Crit 无关，也未获其认可。不含任何游戏文件。
 队友的网络和观测编码器来自 AlphaDefect（MIT，作者 Qiyue Chen 等，arXiv:2611.31076），这不是他们的官方作品。用到的第三方许可见 mod 文件夹里的 THIRD_PARTY_NOTICES.txt。
@@ -58,6 +62,10 @@ Start a new standard single-player run and two AI teammates join you, one at eac
 [*]Log: %APPDATA%\SlayTheSpire2\StretcherSpire\spike.log. Please attach it to bug reports.
 [*]Teammates speak Chinese for now.
 [/list]
+
+[h2]Thanks to AlphaDefect[/h2]
+Without AlphaDefect there would be no stretcher. The teammates can play only because the AlphaDefect authors released their code and trained networks. If you enjoy this, please give their project a star:
+https://github.com/hmty-CHEN/AlphaDefect-Public
 
 [h2]Disclaimer[/h2]
 An unofficial fan project, not affiliated with or endorsed by Mega Crit. Contains no game files.
