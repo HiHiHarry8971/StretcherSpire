@@ -1,0 +1,35 @@
+# 担架尖塔 台词表（来自 docs/danjia-voice.md 台词库 v0）。改完重开游戏生效，不用重新编译。
+# 每行：时机 | 谁 | 台词 [| 谁 | 台词]
+#   谁 = 前担 或 后担。第二组是另一位小弟的接话（一来一回）。
+#   同一时机写多行，随机挑一行说。
+#   富文本：[jitter]…[/jitter]  [sine]…[/sine]  [gold]…[/gold]  [red] [blue] [green] [orange] [purple] [aqua]
+# 已接上的时机：party_start boss_start kill block end_turn_energy potion hurt rest smith skip_card victory defeat
+# 其余时机暂未接，写在这里备用。
+
+party_start | 前担 | 担架已就位，老大请上座！ | 后担 | 起——驾——
+party_start | 前担 | 老大只管躺，尖塔我们扛。
+party_start | 后担 | 担架二号报告：老大体温正常，口水[gold]充足[/gold]。
+kill | 前担 | [jitter]老大威武！[/jitter]
+kill | 后担 | 这一刀，尖塔都抖了三抖。
+kill | 前担 | 老大一出手，就知有没有。
+block | 前担 | 稳！老大连[gold]格挡[/gold]都格得这么帅。
+end_turn_energy | 后担 | 老大……[gold]能量[/gold]是留着过年吗？ | 前担 | 这叫战术保留！
+potion | 前担 | 老大喝[gold]药水[/gold]的姿势都这么霸气。
+misplay | 后担 | ……这一定是更深的布局。
+idle | 前担 | 老大在思考尖塔的真理，都别吵！
+idle | 后担 | 老大，口水滴到卡牌上了。
+idle | 前担 | 老大不出手，是因为这回合不配。
+idle | 后担 | 老大流口水的样子，像极了智慧。
+hurt | 前担 | [jitter]护驾！护驾！[/jitter] | 后担 | 我的锅，下回合我垫背。
+mate_good_play | 后担 | 我掐指一算，下一张是好牌。
+mate_good_play | 前担 | 这条世界线，稳了。
+infinite | 前担 | 转起来了！老大请欣赏。 | 后担 | 再来亿圈。
+leave_lethal | 后担 | 给您留了一丝血，请老大收下人头。
+rest | 前担 | 老大睡吧，小的们守夜。
+smith | 前担 | 锻造！老大的牌更硬了。
+shop_remove | 后担 | 删掉一张[gold]打击[/gold]，老大更纯粹了。
+skip_card | 后担 | 老大的卡组，宁缺毋滥。
+elite_pick | 前担 | 老大要打[gold]精英[/gold]？抬稳了！
+boss_start | 前担 | [gold]Boss[/gold] 来了，老大坐稳！
+victory | 前担 | [jitter]老大威武！老大登顶！[/jitter] | 后担 | 担架的一小步，老大的一大步。
+defeat | 后担 | 是担架的错，不是老大的错。 | 前担 | 下把抬得更稳。

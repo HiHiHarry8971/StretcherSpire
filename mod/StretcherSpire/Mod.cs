@@ -32,8 +32,9 @@ public static class StretcherSpireMod
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-            Note("---- loaded (spike 0.0.9) ----");
+            Note("---- loaded (spike 0.0.10) ----");
             Switches.Load(Path.GetDirectoryName(LogPath)!);
+            Banter.Load();
             // Patch class by class, so one failing patch does not stop the others.
             var harmony = new Harmony("StretcherSpire");
             foreach (Type t in typeof(StretcherSpireMod).Assembly.GetTypes())
@@ -80,6 +81,7 @@ public static class StretcherSpireMod
         {
             Note($"turn started: round {cs.RoundNumber}, side {cs.CurrentSide}; {Describe(cs.Players)}");
             DeadBossTurnPass.OnTurnStarted(cs);
+            Banter.OnTurnStarted(cs);
         });
         CombatManager.Instance.AboutToSwitchToEnemyTurn += _ => Safe("AboutToSwitchToEnemyTurn", DeadBossTurnPass.OnTurnOver);
         CombatManager.Instance.TurnEnded += _ => Safe("TurnEnded", DeadBossTurnPass.OnTurnOver);
@@ -157,6 +159,7 @@ internal static class AddTeammates
             for (int i = 0; i < StretcherSpireMod.DummyCount && i < pool.Count; i++)
                 list.Add(Player.CreateForNewRun(pool[i], unlocks.State, boss.NetId + 1 + (ulong)i));
             players = list;
+            Banter.PendingPartyStart = true;
             StretcherSpireMod.Note("teammates added: " + StretcherSpireMod.Describe(list));
         }
         catch (Exception e)

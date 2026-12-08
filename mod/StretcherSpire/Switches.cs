@@ -34,6 +34,8 @@ internal static class Switches
     internal static bool Events = true;
     /// <summary>Teammates shop with the network (off: they buy nothing, 0.0.8).</summary>
     internal static bool Shop = true;
+    /// <summary>How often teammates talk in speech bubbles: quiet (30%), normal (45%), chatty (60%) or off.</summary>
+    internal static string Talk = "normal";
 
     private static readonly Dictionary<string, Action<bool>> Setters = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -62,6 +64,11 @@ internal static class Switches
                     if (line.Length == 0) continue;
                     string[] kv = line.Split('=', 2);
                     string name = kv[0].Trim(), val = kv.Length > 1 ? kv[1].Trim().ToLowerInvariant() : "";
+                    if (name.Equals("talk", StringComparison.OrdinalIgnoreCase) && val is "quiet" or "normal" or "chatty" or "off")
+                    {
+                        Talk = val;
+                        continue;
+                    }
                     if (!Setters.TryGetValue(name, out var set) || (val != "on" && val != "off"))
                     {
                         StretcherSpireMod.Note($"switches: ignored line '{raw.Trim()}'");
@@ -75,6 +82,6 @@ internal static class Switches
         {
             ("teammates", Teammates), ("combat", Combat), ("combat_net", CombatNet), ("combat_potions", CombatPotions), ("rewards", Rewards),
             ("other_rewards", OtherRewards), ("rest_site", RestSite), ("smith", Smith), ("treasure", Treasure), ("events", Events), ("shop", Shop),
-        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + (File.Exists(path) ? "" : " (no switches.txt)"));
+        }.Select(t => $"{t.Item1}={(t.Item2 ? "on" : "off")}")) + $", talk={Talk}" + (File.Exists(path) ? "" : " (no switches.txt)"));
     }
 }

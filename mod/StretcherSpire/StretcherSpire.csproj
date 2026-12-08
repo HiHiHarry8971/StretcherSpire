@@ -13,7 +13,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>StretcherSpire</AssemblyName>
     <RootNamespace>StretcherSpire</RootNamespace>
-    <Version>0.0.9</Version>
+    <Version>0.0.10</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -34,6 +34,7 @@
   <ItemGroup>
     <EmbeddedResource Include="assets\probe.onnx" LogicalName="StretcherSpire.probe.onnx" />
     <None Include="StretcherSpire.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="banter.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
