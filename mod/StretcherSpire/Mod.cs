@@ -47,6 +47,7 @@ public static class StretcherSpireMod
                 .Where(m => Harmony.GetPatchInfo(m)?.Owners.Contains("StretcherSpire") == true)
                 .Select(m => m.DeclaringType?.Name + "." + m.Name)));
             Subscribe();
+            VisualArt.StretcherVisuals.Init();
             OnnxProbe.Run();
         }
         catch (Exception e)

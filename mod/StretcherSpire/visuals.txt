@@ -1,0 +1,51 @@
+# 担架尖塔 画面设置（改完保存即可，不用重新编译）
+# 每行一个 名字 = 值；# 后面是注释。开关写 on / off。
+# 战斗中改了也会生效：下一回合开始时重新读取；站位类改动最稳妥是下一场战斗看。
+# 坐标单位是像素：x 越大越靠右（朝敌人），y 越大越靠下。角度单位是度，正数顺时针。
+
+# ---------- 开关 ----------
+formation = on            # 担架阵型：老大躺担架，前担在前、后担在后抬着。出问题就改成 off，恢复原版站位
+fallen_stretcher = on     # 有人倒下（队友或老大）就躺上担架，复活后撤掉
+boss_lie = on             # 阵型里老大躺平（off：老大站在担架上）
+bearers_full_color = on   # 抬担架的两人不再变暗（原版后排会变灰）
+front_pole_over_body = on # 靠近镜头的那根杆子画在身体前面
+
+# ---------- 阵型站位 ----------
+bearer_distance = 0       # 老大到前担/后担的距离，0 = 按人物大小自动算
+bearer_gap = 0            # 在自动距离上再加多少（负数靠拢）
+formation_offset_x = 0    # 整个担架队左右平移
+formation_offset_y = 0    # 整个担架队上下平移
+left_margin = 40          # 后担离屏幕左边至少留多少；放不下就不排阵型
+
+# ---------- 阵型里的老大 ----------
+boss_rotation = -90       # 躺下的角度（-90 头朝后，90 头朝前）
+boss_offset_x = 0
+boss_offset_y = 0
+boss_lift = 40            # 身体中心高出担架多少
+carry_height = 110        # 抬着的担架离地多高
+
+# ---------- 倒下的人 ----------
+fallen_rotation = 0       # 倒地姿势再转多少度（原版死亡姿势如果已经躺平就保持 0）
+fallen_offset_x = 0
+fallen_offset_y = 0
+fallen_lift = 0           # 身体再抬高多少
+ground_height = 16        # 地上的担架离地多高
+fallen_delay = 0.4        # 死亡动画放完后过几秒出现担架
+
+# ---------- 担架样子 ----------
+cloth_length = 0          # 帆布长度，0 = 按人物大小自动
+cloth_depth = 26          # 两根杆子上下错开多少（假透视）
+pole_width = 8            # 杆子粗细
+pole_extra = 34           # 杆子比帆布（地上）或抬杆人中心（抬着）多伸出多少
+stretcher_offset_x = 0
+stretcher_offset_y = 0
+stretcher_scale = 1
+
+shadow_height = 16        # 地上影子的厚度
+
+# 颜色：#rrggbb 或 #rrggbbaa（最后两位是透明度）
+pole_color = #6b4a2b
+pole_end_color = #4d331f
+cloth_color = #8c8066
+cloth_edge_color = #524738
+shadow_color = #00000059

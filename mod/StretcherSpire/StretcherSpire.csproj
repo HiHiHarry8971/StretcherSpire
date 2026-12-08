@@ -35,6 +35,7 @@
     <EmbeddedResource Include="assets\probe.onnx" LogicalName="StretcherSpire.probe.onnx" />
     <None Include="StretcherSpire.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="banter.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="visuals.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
