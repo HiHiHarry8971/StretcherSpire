@@ -86,7 +86,7 @@ def fire(scale=1.0):
     g.append('<rect x="-150" y="-10" width="300" height="34" rx="16" fill="#4a2a18" transform="rotate(-12)"/>')
     g.append('<rect x="-150" y="-10" width="300" height="34" rx="16" fill="#5a321c" transform="rotate(14)"/>')
     for i, (cx, cy) in enumerate([(-170, 30), (-110, 46), (-40, 52), (40, 52), (110, 46), (170, 30)]):
-        g.append(f'<ellipse cx="{cx}" cy="{cy}" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>')
+        g.append(f'<ellipse cx="{cx}" cy="{cy}" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>')
     g.append('<path d="M-120,10 C-140,-90 -60,-120 -50,-200 C-20,-150 10,-220 0,-290 C60,-210 50,-150 80,-180 C110,-120 150,-60 120,10 Z" fill="#ff6a1f"/>')
     g.append('<path d="M-80,10 C-90,-70 -30,-90 -20,-160 C10,-120 30,-170 30,-210 C70,-150 60,-100 90,-110 C100,-60 100,-20 80,10 Z" fill="#ffb02e"/>')
     g.append('<path d="M-40,10 C-50,-40 -10,-60 0,-110 C20,-70 40,-80 45,-50 C55,-20 45,0 40,10 Z" fill="#fff0a8"/>')
@@ -173,7 +173,7 @@ def boss_on_bed(kind):
 
 def bucket(x, y, label=True):
     s = (f'<path d="M{x-40},{y} L{x+40},{y} L{x+32},{y+64} L{x-32},{y+64} Z" fill="#5a4a3a" stroke="#ffb066" stroke-width="3"/>'
-         f'<ellipse cx="{x}" cy="{y}" rx="40" ry="10" fill="#9fe3ff" opacity=".85"/>')
+         f'<ellipse cx="{x}" cy="{y}" rx="40" ry="4" fill="#9fe3ff" opacity=".85"/>')
     if label:
         s += f'<text x="{x}" y="{y+44}" text-anchor="middle" font-family="{FONT}" font-size="22" font-weight="700" fill="#f2d9a0">口水</text>'
     return s
@@ -222,7 +222,7 @@ def ui_overlay(note_y=None):
 
 
 def label(title):
-    return (f'<rect x="560" y="120" width="800" height="62" rx="10" fill="#000" fill-opacity=".7"/>'
+    return (f'<rect x="380" y="120" width="1160" height="62" rx="10" fill="#000" fill-opacity=".7"/>'
             f'<text x="960" y="162" text-anchor="middle" font-family="{FONT}" font-size="30" font-weight="700" fill="#ffe08a">'
             f'粗略布局预览 · 非最终美术 ｜ {title}</text>')
 
@@ -247,7 +247,7 @@ def frame(body, title):
 # ---------- A: stretcher, fan + 肃静 board / seated one-eyed watch ----------
 def scene_a():
     b = [background(),
-         up_shadow(430, 260, 330, 520), up_shadow(1380, 300, 1500, 560), up_shadow(960, 420, 960, 700),
+         up_shadow(430, 260, 330, 520), up_shadow(1320, 300, 1440, 560), up_shadow(960, 420, 960, 700),
          boss_on_bed("stretcher"), bucket(700, 835), fire(0.72), glow()]
     # 肃静 board planted in the ground, left
     b.append('<line x1="160" y1="1060" x2="160" y2="620" stroke="#3a2415" stroke-width="16"/>')
@@ -261,9 +261,9 @@ def scene_a():
            '<path d="M90,-420 L170,-455" stroke="#15111b" stroke-width="44" stroke-linecap="round"/>')
     b.append(rimmed(STAND_BIG, 440, 1110, 0.95, extra=fan + eyes(0, -500)))
     # 后担: seated on a rock, arms crossed, one eye open, spare pole leaned beside
-    b.append('<line x1="1545" y1="1080" x2="1500" y2="580" stroke="#4a2c18" stroke-width="18" stroke-linecap="round"/>')
+    b.append('<line x1="1490" y1="1080" x2="1450" y2="580" stroke="#4a2c18" stroke-width="18" stroke-linecap="round"/>')
     arms = '<path d="M-30,-250 L90,-240" stroke="#2a2230" stroke-width="30" stroke-linecap="round"/>'
-    b.append(rimmed(SEATED, 1380, 1060, 1.15, flip=True, extra=arms + eyes(40, -375, both=False)))
+    b.append(rimmed(SEATED, 1320, 1060, 1.15, flip=True, extra=arms + eyes(40, -375, both=False)))
     b.append(zzz(735, 655))
     b.append(bubble(30, 498, 380, "老大睡吧，小的们守夜。", (420, 600)))
     b.append(foreground_rocks())
@@ -308,17 +308,17 @@ def scene_b():
 # ---------- C: buildable map (stock poses + shipped art + code) ----------
 def scene_c():
     b = [background(),
-         up_shadow(430, 300, 330, 560), up_shadow(1400, 300, 1520, 560), up_shadow(960, 420, 960, 700),
+         up_shadow(430, 300, 330, 560), up_shadow(1340, 300, 1460, 560), up_shadow(960, 420, 960, 700),
          boss_on_bed("stretcher"), bucket(700, 835, label=False), fire(0.72), glow()]
     b.append(rimmed(SEATED, 470, 1060, 1.2, extra=eyes(40, -375)))
-    b.append(rimmed(SEATED, 1400, 1060, 1.2, flip=True, extra=eyes(40, -375)))
+    b.append(rimmed(SEATED, 1340, 1060, 1.2, flip=True, extra=eyes(40, -375)))
     b.append(zzz(735, 655))
     b.append(foreground_rocks())
     b.append('<rect width="1920" height="1080" fill="url(#vign)"/>')
     b.append(annot(470, 760, 40, 560, "游戏自带：小弟休息坐姿（Spine，按幕三选一）"))
-    b.append(annot(1440, 760, 1560, 615, "同上：镜像 + 放大 + 压低"))
+    b.append(annot(1390, 760, 1560, 615, "同上：镜像 + 放大 + 压低"))
     b.append(annot(1000, 640, 1120, 545, "老大：die 末帧？（是否躺平未确认）＋ mod 自带被子图"))
-    b.append(annot(1180, 790, 1400, 870, "mod 自带：担架/箱子图（要手绘）"))
+    b.append(annot(1180, 790, 1260, 815, "mod 自带：担架/箱子图（要手绘）"))
     b.append(annot(960, 820, 600, 990, "游戏自带火堆 ＋ 代码画暖光叠加"))
     b.append(annot(790, 790, 300, 900, "代码画：口水、Zzz、火星"))
     b.append(annot(300, 430, 30, 440, "代码画：向上长影"))

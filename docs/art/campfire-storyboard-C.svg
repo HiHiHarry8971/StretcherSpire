@@ -28,7 +28,7 @@
 <rect x="0" y="700" width="1920" height="380" fill="url(#ground)"/>
 <path d="M0,700 Q960,682 1920,700" stroke="#5a3a26" stroke-width="3" fill="none" opacity=".6"/>
 <path d="M280.0,820 L50.0,60 L610.0,60 L580.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
-<path d="M1250.0,820 L1240.0,60 L1800.0,60 L1550.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
+<path d="M1190.0,820 L1180.0,60 L1740.0,60 L1490.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
 <path d="M750.0,820 L610.0,60 L1310.0,60 L1170.0,820 Z" fill="url(#shadowUp)" filter="url(#blur12)"/>
 <rect x="690" y="750" width="110" height="80" fill="url(#wood)" stroke="#24160d" stroke-width="3"/>
 <path d="M690,750 L800,830 M800,750 L690,830" stroke="#24160d" stroke-width="3"/>
@@ -52,17 +52,17 @@
 <ellipse cx="784" cy="705" rx="12" ry="9" fill="#3a1a14"/>
 <path d="M786,713 Q790,755 786,795 T790,827" stroke="#9fe3ff" stroke-width="4" fill="none" opacity=".9"/>
 <ellipse cx="790" cy="835" rx="8" ry="11" fill="#9fe3ff"/>
-<path d="M660,835 L740,835 L732,899 L668,899 Z" fill="#5a4a3a" stroke="#ffb066" stroke-width="3"/><ellipse cx="700" cy="835" rx="40" ry="10" fill="#9fe3ff" opacity=".85"/>
+<path d="M660,835 L740,835 L732,899 L668,899 Z" fill="#5a4a3a" stroke="#ffb066" stroke-width="3"/><ellipse cx="700" cy="835" rx="40" ry="4" fill="#9fe3ff" opacity=".85"/>
 <g transform="translate(960,940) scale(0.72)">
 <ellipse cx="0" cy="40" rx="190" ry="34" fill="#000" opacity=".35"/>
 <rect x="-150" y="-10" width="300" height="34" rx="16" fill="#4a2a18" transform="rotate(-12)"/>
 <rect x="-150" y="-10" width="300" height="34" rx="16" fill="#5a321c" transform="rotate(14)"/>
-<ellipse cx="-170" cy="30" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="-110" cy="46" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="-40" cy="52" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="40" cy="52" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="110" cy="46" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="170" cy="30" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-170" cy="30" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-110" cy="46" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-40" cy="52" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="40" cy="52" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="110" cy="46" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="170" cy="30" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
 <path d="M-120,10 C-140,-90 -60,-120 -50,-200 C-20,-150 10,-220 0,-290 C60,-210 50,-150 80,-180 C110,-120 150,-60 120,10 Z" fill="#ff6a1f"/>
 <path d="M-80,10 C-90,-70 -30,-90 -20,-160 C10,-120 30,-170 30,-210 C70,-150 60,-100 90,-110 C100,-60 100,-20 80,10 Z" fill="#ffb02e"/>
 <path d="M-40,10 C-50,-40 -10,-60 0,-110 C20,-70 40,-80 45,-50 C55,-20 45,0 40,10 Z" fill="#fff0a8"/>
@@ -95,16 +95,16 @@
 <circle cx="821" cy="693" r="3" fill="#ffd27a" opacity="0.60"/>
 <rect width="1920" height="1080" fill="url(#glow)" style="mix-blend-mode:screen"/>
 <g transform="translate(6,5) translate(470,1060) scale(1.2,1.2)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#ff9a3c" filter="url(#blur2)"/></g><g transform="translate(470,1060) scale(1.2,1.2)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#15111b"/><circle cx="58" cy="-375" r="7" fill="#ffd25a"/><circle cx="22" cy="-375" r="7" fill="#ffd25a"/></g>
-<g transform="translate(-6,5) translate(1400,1060) scale(-1.2,1.2)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#ff9a3c" filter="url(#blur2)"/></g><g transform="translate(1400,1060) scale(-1.2,1.2)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#15111b"/><circle cx="58" cy="-375" r="7" fill="#ffd25a"/><circle cx="22" cy="-375" r="7" fill="#ffd25a"/></g>
+<g transform="translate(-6,5) translate(1340,1060) scale(-1.2,1.2)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#ff9a3c" filter="url(#blur2)"/></g><g transform="translate(1340,1060) scale(-1.2,1.2)"><path d="M-150,0 Q-160,-90 -40,-110 L140,-110 Q170,-60 150,0 Z M-90,-110 L-150,-120 L-170,-40 L-130,-40 L-120,-90 L-40,-150 L-20,-300 Q0,-350 60,-345 Q120,-330 115,-250 L90,-110 Z M40,-350 m-42,-22 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 Z" fill="#15111b"/><circle cx="58" cy="-375" r="7" fill="#ffd25a"/><circle cx="22" cy="-375" r="7" fill="#ffd25a"/></g>
 <text x="735" y="655" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="34" fill="#f3ead0" opacity="0.95" transform="rotate(-10 735 655)">Z</text>
 <text x="695" y="607" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="46" fill="#f3ead0" opacity="0.8" transform="rotate(-10 695 607)">Z</text>
 <text x="643" y="549" font-family="Microsoft YaHei, SimHei, sans-serif" font-weight="700" font-size="60" fill="#f3ead0" opacity="0.6" transform="rotate(-10 643 549)">Z</text>
 <path d="M0,1080 L0,960 Q80,900 170,950 Q240,910 300,990 L340,1080 Z" fill="#07060a" filter="url(#blur4)"/><path d="M1920,1080 L1920,930 Q1840,880 1760,940 Q1700,920 1650,1000 L1620,1080 Z" fill="#07060a" filter="url(#blur4)"/><path d="M150,1080 L210,1010 L260,1080 Z" fill="#0a080d"/>
 <rect width="1920" height="1080" fill="url(#vign)"/>
 <line x1="470" y1="760" x2="40" y2="560" stroke="#7fe0ff" stroke-width="2"/><circle cx="470" cy="760" r="6" fill="#7fe0ff"/><text x="48" y="567" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">游戏自带：小弟休息坐姿（Spine，按幕三选一）</text>
-<line x1="1440" y1="760" x2="1560" y2="615" stroke="#7fe0ff" stroke-width="2"/><circle cx="1440" cy="760" r="6" fill="#7fe0ff"/><text x="1568" y="622" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">同上：镜像 + 放大 + 压低</text>
+<line x1="1390" y1="760" x2="1560" y2="615" stroke="#7fe0ff" stroke-width="2"/><circle cx="1390" cy="760" r="6" fill="#7fe0ff"/><text x="1568" y="622" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">同上：镜像 + 放大 + 压低</text>
 <line x1="1000" y1="640" x2="1120" y2="545" stroke="#7fe0ff" stroke-width="2"/><circle cx="1000" cy="640" r="6" fill="#7fe0ff"/><text x="1128" y="552" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">老大：die 末帧？（是否躺平未确认）＋ mod 自带被子图</text>
-<line x1="1180" y1="790" x2="1400" y2="870" stroke="#7fe0ff" stroke-width="2"/><circle cx="1180" cy="790" r="6" fill="#7fe0ff"/><text x="1408" y="877" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">mod 自带：担架/箱子图（要手绘）</text>
+<line x1="1180" y1="790" x2="1260" y2="815" stroke="#7fe0ff" stroke-width="2"/><circle cx="1180" cy="790" r="6" fill="#7fe0ff"/><text x="1268" y="822" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">mod 自带：担架/箱子图（要手绘）</text>
 <line x1="960" y1="820" x2="600" y2="990" stroke="#7fe0ff" stroke-width="2"/><circle cx="960" cy="820" r="6" fill="#7fe0ff"/><text x="608" y="997" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">游戏自带火堆 ＋ 代码画暖光叠加</text>
 <line x1="790" y1="790" x2="300" y2="900" stroke="#7fe0ff" stroke-width="2"/><circle cx="790" cy="790" r="6" fill="#7fe0ff"/><text x="308" y="907" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">代码画：口水、Zzz、火星</text>
 <line x1="300" y1="430" x2="30" y2="440" stroke="#7fe0ff" stroke-width="2"/><circle cx="300" cy="430" r="6" fill="#7fe0ff"/><text x="38" y="447" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#e9fbff" stroke="#000" stroke-width="5" paint-order="stroke">代码画：向上长影</text><rect x="4" y="4" width="1912" height="186" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="14 10"/>
@@ -120,4 +120,4 @@
 <text x="1748" y="985" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">（位置未确认，预留）</text>
 <line x1="0" y1="492" x2="1920" y2="492" stroke="#7fe0ff" stroke-width="2" stroke-dasharray="6 8" opacity=".8"/>
 <text x="1900" y="516" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff">人物安全线 y ≥ 492（45%）</text>
-<text x="1900" y="692" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff" opacity=".8">地平线 ≈ 65%（镜头很低）</text><rect x="560" y="120" width="800" height="62" rx="10" fill="#000" fill-opacity=".7"/><text x="960" y="162" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="30" font-weight="700" fill="#ffe08a">粗略布局预览 · 非最终美术 ｜ C 可落地版 · 每块用什么做</text></svg>
+<text x="1900" y="692" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff" opacity=".8">地平线 ≈ 65%（镜头很低）</text><rect x="380" y="120" width="1160" height="62" rx="10" fill="#000" fill-opacity=".7"/><text x="960" y="162" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="30" font-weight="700" fill="#ffe08a">粗略布局预览 · 非最终美术 ｜ C 可落地版 · 每块用什么做</text></svg>

@@ -56,7 +56,7 @@
 <circle cx="700" cy="605" r="12" fill="#f2ead6"/>
 <path d="M786,713 Q790,755 786,795 T790,827" stroke="#9fe3ff" stroke-width="4" fill="none" opacity=".9"/>
 <ellipse cx="790" cy="835" rx="8" ry="11" fill="#9fe3ff"/>
-<path d="M660,835 L740,835 L732,899 L668,899 Z" fill="#5a4a3a" stroke="#ffb066" stroke-width="3"/><ellipse cx="700" cy="835" rx="40" ry="10" fill="#9fe3ff" opacity=".85"/><text x="700" y="879" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" font-weight="700" fill="#f2d9a0">口水</text>
+<path d="M660,835 L740,835 L732,899 L668,899 Z" fill="#5a4a3a" stroke="#ffb066" stroke-width="3"/><ellipse cx="700" cy="835" rx="40" ry="4" fill="#9fe3ff" opacity=".85"/><text x="700" y="879" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" font-weight="700" fill="#f2d9a0">口水</text>
 <line x1="1236" y1="748" x2="1236" y2="790" stroke="#3a2415" stroke-width="3"/>
 <rect x="1176" y="788" width="120" height="44" rx="6" fill="#d9c49a" stroke="#3a2415" stroke-width="3"/>
 <text x="1236" y="818" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" font-weight="700" fill="#3a2415">休息中</text>
@@ -64,12 +64,12 @@
 <ellipse cx="0" cy="40" rx="190" ry="34" fill="#000" opacity=".35"/>
 <rect x="-150" y="-10" width="300" height="34" rx="16" fill="#4a2a18" transform="rotate(-12)"/>
 <rect x="-150" y="-10" width="300" height="34" rx="16" fill="#5a321c" transform="rotate(14)"/>
-<ellipse cx="-170" cy="30" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="-110" cy="46" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="-40" cy="52" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="40" cy="52" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="110" cy="46" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
-<ellipse cx="170" cy="30" rx="38" ry="20" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-170" cy="30" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-110" cy="46" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="-40" cy="52" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="40" cy="52" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="110" cy="46" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
+<ellipse cx="170" cy="30" rx="38" ry="11" fill="#3d3236" stroke="#ff9a3c" stroke-opacity=".5" stroke-width="3"/>
 <path d="M-120,10 C-140,-90 -60,-120 -50,-200 C-20,-150 10,-220 0,-290 C60,-210 50,-150 80,-180 C110,-120 150,-60 120,10 Z" fill="#ff6a1f"/>
 <path d="M-80,10 C-90,-70 -30,-90 -20,-160 C10,-120 30,-170 30,-210 C70,-150 60,-100 90,-110 C100,-60 100,-20 80,10 Z" fill="#ffb02e"/>
 <path d="M-40,10 C-50,-40 -10,-60 0,-110 C20,-70 40,-80 45,-50 C55,-20 45,0 40,10 Z" fill="#fff0a8"/>
@@ -129,4 +129,4 @@
 <text x="1748" y="985" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" fill="#ffffff" fill-opacity=".85">（位置未确认，预留）</text>
 <line x1="0" y1="492" x2="1920" y2="492" stroke="#7fe0ff" stroke-width="2" stroke-dasharray="6 8" opacity=".8"/>
 <text x="1900" y="516" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff">人物安全线 y ≥ 492（45%）</text>
-<text x="1900" y="692" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff" opacity=".8">地平线 ≈ 65%（镜头很低）</text><rect x="560" y="120" width="800" height="62" rx="10" fill="#000" fill-opacity=".7"/><text x="960" y="162" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="30" font-weight="700" fill="#ffe08a">粗略布局预览 · 非最终美术 ｜ B 病床 · 前担烤袜子 · 后担记账</text></svg>
+<text x="1900" y="692" text-anchor="end" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="20" fill="#7fe0ff" opacity=".8">地平线 ≈ 65%（镜头很低）</text><rect x="380" y="120" width="1160" height="62" rx="10" fill="#000" fill-opacity=".7"/><text x="960" y="162" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="30" font-weight="700" fill="#ffe08a">粗略布局预览 · 非最终美术 ｜ B 病床 · 前担烤袜子 · 后担记账</text></svg>
