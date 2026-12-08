@@ -3,9 +3,10 @@
 // Copied into a patched headless engine by scripts/link_encoder.ps1 -WholeEngine, which also adds the "policy" mode to
 // Program.cs; run it with dev/policy_run.ps1.
 //
-//   Sts2Headless policy <model.onnx> <seeds.json> <first> <count> <out.jsonl> [--encode-all]
+//   Sts2Headless policy <model.onnx> <seeds.json> <first> <count> <out.jsonl> [--encode-all] [--character IRONCLAD] [--format 28]
 //
-// Plays Ironclad A10 full runs with the reset options of the golden frames (obs_format 28, loop_cut, stall_turns 20,
+// Plays A10 full runs of one character (default Ironclad) with the reset options of the golden frames (obs_format: the
+// character's network format, default 28; loop_cut, stall_turns 20,
 // route_summary, snapshots) and writes one JSON line per run: seed, win, floor, every action index, timings.
 // Single-candidate decisions skip the encoder and the network (like the mod); --encode-all encodes them anyway (like the
 // Python server, which encodes every frame).
@@ -23,12 +24,14 @@ public static class PolicyDriver
         int first = int.Parse(pos[3]), count = int.Parse(pos[4]);
         string outPath = pos[5];
         bool encodeAll = args.Contains("--encode-all");
+        string character = Opt(args, "--character") ?? "IRONCLAD";
+        int format = int.Parse(Opt(args, "--format") ?? "28");
         if (Vocab.Count <= 2) throw new InvalidOperationException($"vocabulary not loaded ({Vocab.DefaultPath})");
         var seeds = JsonDocument.Parse(File.ReadAllText(seedsFile)).RootElement.GetProperty("seeds")
             .EnumerateArray().Select(e => e.GetString()!).Skip(first).Take(count).ToList();
 
         // the reset options of the golden frames (dev/golden_frames.py), as Server.Run sets them
-        Observation.FormatOverride = 28;
+        Observation.FormatOverride = format;
         Observation.RouteSummary = true;
         Observation.Privileged = false;
         Observation.FutureContent = false;
@@ -57,7 +60,7 @@ public static class PolicyDriver
             string end;
             bool win = false;
             int floor = 0;
-            using (var run = RunSession.Start("IRONCLAD", 10, seed))
+            using (var run = RunSession.Start(character, 10, seed))
             {
                 var d = run.GetDecision();
                 try
@@ -98,6 +101,12 @@ public static class PolicyDriver
             }));
             Console.WriteLine($"{seed}: {end}, floor {floor}, {acts.Count} decisions ({runNetCalls} by the network, {(runNetCalls > 0 ? runNetMs / runNetCalls : 0):F1} ms each), {wall.Elapsed.TotalSeconds:F0} s   [{wins}/{done}]");
         }
-        Console.WriteLine($"won {wins}/{done}; {decisions} decisions, {netCalls} by the network, encode+network {netMs / Math.Max(1, netCalls):F1} ms per network decision, wall {wallMs / Math.Max(1, decisions):F1} ms per decision");
+        Console.WriteLine($"{character} (format {format}) won {wins}/{done}; {decisions} decisions, {netCalls} by the network, encode+network {netMs / Math.Max(1, netCalls):F1} ms per network decision, wall {wallMs / Math.Max(1, decisions):F1} ms per decision");
+    }
+
+    static string? Opt(string[] args, string name)
+    {
+        int i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 }

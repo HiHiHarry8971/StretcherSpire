@@ -1,5 +1,5 @@
 # Headless end-to-end check of the C# decision chain (dev/PolicyRun/PolicyDriver.cs): links a patched engine, builds it
-# and plays Ironclad A10 runs on seeds of upstream seeds/R1.json, choosing every action with out/onnx/ironclad.onnx.
+# and plays A10 runs (Ironclad unless -Character/-Format say otherwise) on seeds of upstream seeds/R1.json, choosing every action with out/onnx/ironclad.onnx.
 #
 #   powershell -File dev\policy_run.ps1 -First 0 -Count 3 -Out out\policy\golden.jsonl     # the golden seeds
 #   powershell -File dev\policy_run.ps1 -First 0 -Count 30 -Out out\policy\r1_30.jsonl -NoBuild
@@ -10,7 +10,9 @@ param(
     [string]$Out = "out\policy\run.jsonl",
     [switch]$NoBuild,
     [switch]$EncodeAll,
-    [string]$Model = "out\onnx\ironclad.onnx"
+    [string]$Model = "out\onnx\ironclad.onnx",
+    [string]$Character = "IRONCLAD",
+    [int]$Format = 28
 )
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -23,7 +25,7 @@ if (-not $NoBuild) {
     if ($LASTEXITCODE -ne 0) { throw "engine build failed" }
 }
 New-Item -ItemType Directory -Force (Split-Path (Join-Path $root $Out)) | Out-Null
-$extra = @()
+$extra = @("--character", $Character, "--format", $Format)
 if ($EncodeAll) { $extra += "--encode-all" }
 & $dotnet (Join-Path $engine "bin\Release\net9.0\Sts2Headless.dll") policy (Join-Path $root $Model) `
     (Join-Path $up "..\seeds\R1.json") $First $Count (Join-Path $root $Out) @extra

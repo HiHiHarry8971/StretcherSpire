@@ -47,12 +47,15 @@ def main() -> None:
     ap.add_argument("--extra", default='{"obs_format": 28, "loop_cut": true, "stall_turns": 20}')
     ap.add_argument("--seeds-file", default=str(UP.parent / "seeds" / "R1.json"))
     ap.add_argument("--runs", type=int, default=2)
+    ap.add_argument("--first", type=int, default=0, help="skip this many seeds of the seeds file")
+    ap.add_argument("--results-only", action="store_true",
+                    help="no frames: append one JSON line per run (seed, win, floor) to <out>/results.jsonl (strength comparisons)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     torch.set_num_threads(2)
     net, blob = load_net(a.ckpt)
     net.eval()
-    seeds = json.loads(Path(a.seeds_file).read_text(encoding="utf-8"))["seeds"][:a.runs]
+    seeds = json.loads(Path(a.seeds_file).read_text(encoding="utf-8"))["seeds"][a.first:a.first + a.runs]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     extra = json.loads(a.extra)
@@ -69,9 +72,17 @@ def main() -> None:
                     logits, value = net.forward(b.to("cpu"))[:2]
                 lg = logits[0, :o.num_actions].float().numpy()
                 act = int(np.argmax(lg))
+                if a.results_only:
+                    o = env.step(act)
+                    continue
                 frames.append({"obs": obs_arrays(o), "batch": batch_arrays(b), "logits": lg, "value": float(value.reshape(-1)[0]),
                                "action": act})
                 o = env.step(act)
+            if a.results_only:
+                with open(out / "results.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"seed": seed, "win": bool(o.victory), "floor": o.floor, "s": round(time.time() - t0, 1)}) + "\n")
+                print(f"{seed}: {'WIN' if o.victory else 'loss'} floor {o.floor}, {time.time() - t0:.0f} s", flush=True)
+                continue
             with open(out / f"{seed}.pkl", "wb") as f:
                 pickle.dump({"seed": seed, "ckpt": Path(a.ckpt).name, "extra": extra, "win": bool(o.victory),
                              "floor": o.floor, "frames": frames}, f)

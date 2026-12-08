@@ -210,9 +210,12 @@ def main() -> None:
     import onnxruntime as ort
     so = ort.SessionOptions(); so.intra_op_num_threads = 2
     sess = ort.InferenceSession(str(out), so, providers=["CPUExecutionProvider"])
+    used = {i.name for i in sess.get_inputs()}      # torch drops inputs a network never reads (older formats)
+    if len(used) < len(INPUTS):
+        print("inputs not in the graph:", [k for k in INPUTS if k not in used])
     worst, agree, ms = 0.0, 0, []
     for f in multi:
-        feed = {k: np.ascontiguousarray(f["batch"][k]) for k in INPUTS}
+        feed = {k: np.ascontiguousarray(f["batch"][k]) for k in INPUTS if k in used}
         t = time.perf_counter()
         lg = sess.run(None, feed)[0]
         ms.append((time.perf_counter() - t) * 1000)

@@ -1,6 +1,6 @@
 """Compare the actions of the headless C# policy runs (dev/policy_run.ps1) with the golden runs (dev/golden_frames.py).
 
-    .venv\\Scripts\\python.exe -I dev\\policy_run_check.py out\\policy\\golden.jsonl
+    .venv\\Scripts\\python.exe -I dev\\policy_run_check.py out\\policy\\golden.jsonl [out\\golden\\<character>]
 
 For each golden seed: how many leading decisions agree, the first divergence (with the golden logits there, to see
 whether it is a near-tie), and both outcomes.
@@ -17,9 +17,10 @@ GOLDEN = ROOT / "out" / "golden" / "ironclad"
 
 
 def main() -> None:
+    golden = Path(sys.argv[2]) if len(sys.argv) > 2 else GOLDEN
     runs = [json.loads(line) for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
     for r in runs:
-        p = GOLDEN / f"{r['seed']}.pkl"
+        p = golden / f"{r['seed']}.pkl"
         if not p.exists():
             continue
         g = pickle.load(open(p, "rb"))

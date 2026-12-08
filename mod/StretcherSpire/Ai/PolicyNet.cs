@@ -28,7 +28,8 @@ public sealed class PolicyNet : IDisposable
 
     public float[] Run(List<NetInput> inputs)
     {
-        var feed = inputs.Select(ToValue).ToList();
+        // the exporter drops inputs a network never reads (older formats: no gains or enchantment edges); feed only the graph's own
+        var feed = inputs.Where(x => _session.InputMetadata.ContainsKey(x.Name)).Select(ToValue).ToList();
         using var results = _session.Run(feed);
         return results.First().AsEnumerable<float>().ToArray();
     }
