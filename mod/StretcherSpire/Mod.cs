@@ -104,19 +104,28 @@ public static class StretcherSpireMod
             $"{p.Character.Id.Entry}#{p.NetId}{(p.NetId == LocalContext.NetId ? "(local)" : "")} {p.Creature.CurrentHp}/{p.Creature.MaxHp}"));
 }
 
-/// <summary>Marks the window in which the game builds the RunState for a new single-player run.</summary>
+/// <summary>
+/// Marks the window in which the game builds the RunState for a new single-player run.
+/// Checked against the v0.114.0 code: every new-run screen calls NGame.StartNewSingleplayerRun only when the lobby's
+/// net service is single-player, and passes its own mode: character select = Standard (isCustomGame false, also with a
+/// typed seed), custom run = isCustomGame true, daily = Daily (+ dailyTime; the only mode that uploads to leaderboards),
+/// Dread and Blitz = their modes. Real multiplayer lobbies go through StartNewMultiplayerRun, which this window never
+/// covers; loading a saved run does not call RunState.CreateForNewRun at all.
+/// </summary>
 [HarmonyPatch(typeof(NGame), nameof(NGame.StartNewSingleplayerRun))]
 internal static class SingleplayerStartWindow
 {
     [ThreadStatic] internal static bool Active;
     [ThreadStatic] internal static GameMode Mode;
     [ThreadStatic] internal static bool Custom;
+    [ThreadStatic] internal static bool Daily;
 
-    private static void Prefix(GameMode gameMode, bool isCustomGame)
+    private static void Prefix(GameMode gameMode, bool isCustomGame, DateTimeOffset? dailyTime)
     {
         Active = true;
         Mode = gameMode;
         Custom = isCustomGame;
+        Daily = dailyTime.HasValue;
     }
 
     // The async method runs synchronously up to its first await, and RunState.CreateForNewRun is called before it.
@@ -130,14 +139,21 @@ internal static class AddTeammates
     private static void Prefix(ref IReadOnlyList<Player> players)
     {
         if (!SingleplayerStartWindow.Active)
-            return;
-        if (SingleplayerStartWindow.Mode != GameMode.Standard || SingleplayerStartWindow.Custom)
         {
-            StretcherSpireMod.Note($"skip: mode {SingleplayerStartWindow.Mode}, custom={SingleplayerStartWindow.Custom} (only standard runs get teammates)");
+            // Multiplayer lobbies (StartNewMultiplayerRun) and debug bootstraps build runs outside the window.
+            StretcherSpireMod.Note($"skip: run created outside a single-player start ({players.Count} players), no teammates");
+            return;
+        }
+        if (SingleplayerStartWindow.Mode != GameMode.Standard || SingleplayerStartWindow.Custom || SingleplayerStartWindow.Daily)
+        {
+            StretcherSpireMod.Note($"skip: mode {SingleplayerStartWindow.Mode}, custom={SingleplayerStartWindow.Custom}, daily={SingleplayerStartWindow.Daily} (only standard runs get teammates)");
             return;
         }
         if (players.Count != 1)
+        {
+            StretcherSpireMod.Note($"skip: single-player start with {players.Count} players, no teammates");
             return;
+        }
         if (!Switches.Teammates)
         {
             StretcherSpireMod.Note("skip: switch teammates=off, single-player run");
