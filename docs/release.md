@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File scripts\package_workshop.ps1 -GameDir "
 2. 等另一边改完台词、升好版本号、提交。
 3. 干净构建并装进游戏（上面第一条命令），开一局标准单人局，确认队友在、会说话、能打完第一场。
 4. 运行 `package_workshop.ps1`，看清单：24 个文件左右、约 235 MB、没有报错。
-5. 下载 ModUploader（官方链接见上），把批过的描述贴进 `out\workshop\StretcherSpire\workshop.json` 的 `description`——**只放一句话**（例如“两个 AI 小弟抬着你爬塔。”）。完整描述别往 JSON 里贴：里面的引号和反斜杠会把 JSON 弄坏，到第 8 步在网页上贴。`visibility` 保持 `private`。
+5. 下载 ModUploader（官方链接见上），`out\workshop\StretcherSpire\workshop.json` 的 `description` **只放一句话**（例如“两个 AI 小弟抬着你爬塔。”）。完整描述别往 JSON 里贴：里面的引号和反斜杠会把 JSON 弄坏，到第 8 步在网页上贴。`visibility` 保持 `private`。
 6. 上传：
 
    ```powershell
